@@ -15,7 +15,7 @@
 --sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--pad:max(18px,calc((100vw - 524px)/2));--ease:cubic-bezier(.32,.72,0,1)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{color-scheme:dark;-webkit-text-size-adjust:100%}
-body{margin:0;position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--fg);font:16px/1.38 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+body{margin:0;position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;height:var(--app-h,100dvh);display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--fg);font:16px/1.38 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
 main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--pad) 36px}
 main::before{content:"";display:block;height:calc(var(--sat) + 14px)}
 h1{font-size:30px;font-weight:750;letter-spacing:-.035em;line-height:1.08;margin:2px 0 0}

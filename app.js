@@ -1,5 +1,10 @@
 "use strict";
 const KEY = "forja.v1";
+const setAppH = () => document.documentElement.style.setProperty("--app-h", window.innerHeight + "px");
+setAppH();
+addEventListener("resize", setAppH);
+addEventListener("orientationchange", () => setTimeout(setAppH, 60));
+if (window.visualViewport) visualViewport.addEventListener("resize", setAppH);
 const MUSCLES = ["Pecho","Espalda","Hombros","Bíceps","Tríceps","Brazos","Piernas","Glúteos","Core","Full body"];
 const EQUIP = ["Barra","Mancuernas","Máquina","Smith","Polea","Peso corporal","Banda","Trineo","Landmine","Trap bar","Accesorio"];
 const KINDS = ["Fuerza","Potencia","Pliometría","Isométrico","Acarreo"];
