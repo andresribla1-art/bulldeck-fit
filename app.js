@@ -1,5 +1,6 @@
 "use strict";
 const KEY = "forja.v1";
+const APPV = "forja-v22"; // debe coincidir siempre con el CACHE de sw.js al publicar una versión
 const MUSCLES = ["Pecho","Espalda","Hombros","Bíceps","Tríceps","Brazos","Piernas","Glúteos","Core","Full body"];
 const EQUIP = ["Barra","Mancuernas","Máquina","Smith","Polea","Peso corporal","Banda","Trineo","Landmine","Trap bar","Accesorio"];
 const KINDS = ["Fuerza","Potencia","Pliometría","Isométrico","Acarreo"];
@@ -779,6 +780,13 @@ function settingsSheet() {
   const used = ((localStorage.getItem(KEY) || "").length / 1e6).toFixed(2);
   const photos = ([...media.values()].reduce((a, v) => a + v.length, 0) / 1e6).toFixed(2);
   const blocked = inViewer() && !downloads;
+  const r1 = n => Math.round(n * 10) / 10;
+  const dockEl = $("dock"), navEl = dockEl ? dockEl.querySelector("nav") : null, restEl = $("rest");
+  const dRect = dockEl ? dockEl.getBoundingClientRect() : null, nRect = navEl ? navEl.getBoundingClientRect() : null;
+  const rootCS = getComputedStyle(document.documentElement);
+  const geo = `App: ${APPV} · innerH: ${window.innerHeight} · vvH: ${window.visualViewport ? r1(window.visualViewport.height) : "n/d"} · bodyH: ${r1(document.body.getBoundingClientRect().height)}<br>` +
+    `dock top: ${dRect ? r1(dRect.top) : "n/d"} · bottom: ${dRect ? r1(dRect.bottom) : "n/d"} · h: ${dRect ? r1(dRect.height) : "n/d"} · bottomCSS: ${dockEl ? getComputedStyle(dockEl).bottom : "n/d"} · navH: ${nRect ? r1(nRect.height) : "n/d"}<br>` +
+    `--sab: ${rootCS.getPropertyValue("--sab").trim() || "vacío"} · --sat: ${rootCS.getPropertyValue("--sat").trim() || "vacío"} · rest: ${restEl ? (restEl.hidden ? "hidden" : getComputedStyle(restEl).display) : "n/d"} · ios-sa: ${document.documentElement.classList.contains("ios-sa") ? "sí" : "no"}`;
   sheet(`<h2>Ajustes</h2><p class="mut">Todo se guarda solo en este iPhone. Exporta un respaldo de vez en cuando para no perder tu historial.</p>
   <h3>Respaldo</h3>${blocked ? `<p class="warn" role="alert">En el visor de Claude la descarga de archivos no está disponible. Copia el JSON o usa la versión en GitHub Pages para descargar el respaldo y restaurar <b>forja-mis-datos.json</b>.</p>` : inViewer() ? `<p class="mut">En el visor de Claude, al exportar se pedirá tu confirmación.</p>` : ""}
   ${btn("export", "Exportar JSON", "", "primary wide")}${btn("copyjson", "Copiar JSON al portapapeles", "", "soft wide")}<div id="copyout" role="status"></div>
@@ -786,6 +794,7 @@ function settingsSheet() {
   <label for="paste">o pega aquí el JSON copiado</label><textarea id="paste" rows="3" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="{ … }"></textarea>${btn("pasteimp", "Restaurar texto pegado", "", "soft wide")}
   <h3>Imágenes y privacidad</h3><p class="mut">Las ilustraciones son de RepDB y de Everkinetic, adaptadas a los colores de la app. Exercise data by RepDB (repdb.co). Everkinetic, licencia CC BY-SA 4.0. Tus fotos se guardan en este dispositivo. Si añades una imagen por URL, ese servidor externo recibe tu dirección IP cada vez que se carga.</p>
   <h3>Versión</h3><p class="mut">Vista: ${window.innerHeight} · Pantalla: ${window.screen.height} · Instalada: ${navigator.standalone ? "sí" : "no"} · Modo: ${window.matchMedia("(display-mode: standalone)").matches ? "app" : "navegador"}</p>
+  <p class="mut" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:1.6">${geo}</p>
   ${btn("upd", "Actualizar a la última versión", "", "soft wide")}
   ${btn("wipe", "Borrar todos los datos", "", "link danger wide")}`);
 }
@@ -1272,8 +1281,7 @@ render(); tick();
 openMedia().then(() => { render(); tick(); });
 navigator.storage?.persist?.();
 if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") {
-  // APPV debe coincidir siempre con el CACHE de sw.js al publicar una versión.
-  const APPV = "forja-v21";
+  // APPV está declarado arriba, junto a KEY.
   let lastCheck = 0, reloading = false;
   const hadController = !!navigator.serviceWorker.controller;
   const doReload = () => { if (!reloading) { reloading = true; location.reload(); } };
