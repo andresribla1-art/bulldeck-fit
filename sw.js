@@ -1,5 +1,5 @@
 // Forja: permite abrir la app sin conexión. Página: red primero. Guía visual: caché primero.
-const CACHE = "forja-v19";
+const CACHE = "forja-v20";
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(async c => {
   await c.add("./");
   await c.add("guia.js").catch(() => {}); // la app funciona sin la guía
