@@ -939,6 +939,8 @@ function settingsSheet() {
   <label>Importar historial de Hevy (CSV)</label><input type="file" id="hevy" accept=".csv,text/csv"><label>Restaurar respaldo (JSON)</label><input type="file" id="imp" accept=".json,application/json">
   <label for="paste">o pega aquí el JSON copiado</label><textarea id="paste" rows="3" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="{ … }"></textarea>${btn("pasteimp", "Restaurar texto pegado", "", "soft wide")}
   <h3>Imágenes y privacidad</h3><p class="mut">Las ilustraciones son de RepDB y de Everkinetic, adaptadas a los colores de la app. Exercise data by RepDB (repdb.co). Everkinetic, licencia CC BY-SA 4.0. Tus fotos se guardan en este dispositivo. Si añades una imagen por URL, ese servidor externo recibe tu dirección IP cada vez que se carga.</p>
+  <h3>Versión</h3><p class="mut">Vista: ${window.innerHeight} · Pantalla: ${window.screen.height} · Instalada: ${navigator.standalone ? "sí" : "no"} · Modo: ${window.matchMedia("(display-mode: standalone)").matches ? "app" : "navegador"}</p>
+  ${btn("upd", "Actualizar a la última versión", "", "soft wide")}
   ${btn("wipe", "Borrar todos los datos", "", "link danger wide")}`);
 }
 async function copyBackup() {
@@ -1300,6 +1302,14 @@ async function act(a, v) {
       const e = db.exercises.find(x => x.id === v); e.hidden = true; e.image = ""; ui.exercise = null; break;
     }
     case "settings": return settingsSheet();
+    case "upd": {
+      try {
+        if ("serviceWorker" in navigator) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); }
+        if ("caches" in window) { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); }
+      } catch { /* si algo falla, recargar igualmente */ }
+      location.reload();
+      return;
+    }
     case "hevyin": {
       const p = ui.hevy; if (!p || corrupt) return; ui.hevy = null;
       const before = JSON.stringify(db);
