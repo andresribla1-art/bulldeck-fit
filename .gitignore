@@ -1,5 +1,7 @@
 # Datos personales: nunca al repositorio
 forja-mis-datos.json
 forja-*.json
+bulldeck-fit-*.json
+bulldeck-fit-mis-datos.json
 *.csv
 __pycache__/

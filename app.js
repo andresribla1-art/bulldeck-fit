@@ -1001,8 +1001,8 @@ async function act(a, v) {
       try { await restoreBackup(text); } catch { notify("Texto no válido. No se ha cambiado nada."); }
       return;
     }
-    case "export": exportFile(`forja-${new Date().toLocaleDateString("sv-SE")}.json`, JSON.stringify(inlined(db))); return;
-    case "raw": exportFile("forja-bruto.json", localStorage.getItem(KEY) || ""); return;
+    case "export": exportFile(`bulldeck-fit-${new Date().toLocaleDateString("sv-SE")}.json`, JSON.stringify(inlined(db))); return;
+    case "raw": exportFile("bulldeck-fit-bruto.json", localStorage.getItem(KEY) || ""); return;
     case "wipe":
       if (!(await ask("¿Borrar TODOS los datos?")) || !(await ask("Última confirmación: no se puede deshacer."))) return;
       localStorage.removeItem(KEY); if (idb) await mediaTx("readwrite", st => st.clear()); media.clear(); db = seed(); corrupt = false; Object.assign(ui, { tab: "workout", exercise: null, workout: null, editing: null }); close(); break;

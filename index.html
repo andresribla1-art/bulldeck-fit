@@ -6,10 +6,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Forja">
+<meta name="apple-mobile-web-app-title" content="BullDeck Fit">
 <meta name="theme-color" content="#050506">
 <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAACX0lEQVR4Xu3csW7cMBQEQCVI5W9OmW92GxcHpNOFS4pPFD1Tk0eRWqzhk3DHAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE/2Y+NmX+vjz9/3nff5eaC/PutozPy+9g7P896yPo2lMjWdd7RsPCEfLWb+0j5yn/RraR95l9XCkJ5iOv1a6ejq+2NLh6Du7vlnj+tbtm1Vj6XBwL+HglHAgHOQ0B5qDnOZAc5DTHGgOcr/yKT0avyRe6rH7XdY5q4o/K427XeSx6r2WOqvp4Wjf7Us6fifp3tPxqbnh6Lv6vllP17frvlmNJoZj5LpH5j7RyH5H5r43MRw8nXBwSjgQDnKaA81BTnOgOchpDjQHOc2B5iCnOdAc5DQHmoOc5uBU0dvnd5n3ltQ/G78xv3NzFCRj7zeitw1HTTJeKteqtGc46u9W/YoF9gwHlxAOfM9BTnOgOchpDjQHOc2B5iCnOfhmzVH/pLR+xQLbNkfl3apcq9K24TiOonu2azKOY/eXfTa+cwV2bg4GCQff7L8VLqE50BzkNAeag5zmQHOQ0xxoDnKaA81BTnOgOchpDjQHuYnNMfIW1sjcJxrZ78jc9yaGo/stznm7XVnfrvtmNZobjo58TN3t4tK9p+NT08MR5WP2btfXfgLtI7sV/dRkwU62sc5ZVTQHDyUcnBIOhIOc5kBzkNMcaA5ymgPNQW7p5uj7Irlv1ri+dftm1Vg6HNFDu5d7zzpdPR1fbPVwRPd7hbNuv4b2kXd5QDga87HOWbdcScsYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAtfAFc5oYXEH78ZQAAAABJRU5ErkJggg==">
-<title>Forja</title>
+<title>BullDeck Fit</title>
 <style>
 :root{--bg:#050506;--l1:#0e0e11;--l2:#16161a;--l3:#202026;--card:#0e0e11;--hair:rgba(255,255,255,.075);--fg:#f4f4f2;--mut:#919199;--volt:#4da3ff;--fill:#0a6fe0;--done:#30d158;--ink:#fff;--red:#ff5d52;--amber:#ffb547;--purple:#c58cff;--blue:#4da3ff;
 --sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--pad:max(18px,calc((100vw - 524px)/2));--ease:cubic-bezier(.32,.72,0,1)}
@@ -1141,8 +1141,8 @@ async function act(a, v) {
       try { await restoreBackup(text); } catch { notify("Texto no válido. No se ha cambiado nada."); }
       return;
     }
-    case "export": exportFile(`forja-${new Date().toLocaleDateString("sv-SE")}.json`, JSON.stringify(inlined(db))); return;
-    case "raw": exportFile("forja-bruto.json", localStorage.getItem(KEY) || ""); return;
+    case "export": exportFile(`bulldeck-fit-${new Date().toLocaleDateString("sv-SE")}.json`, JSON.stringify(inlined(db))); return;
+    case "raw": exportFile("bulldeck-fit-bruto.json", localStorage.getItem(KEY) || ""); return;
     case "wipe":
       if (!(await ask("¿Borrar TODOS los datos?")) || !(await ask("Última confirmación: no se puede deshacer."))) return;
       localStorage.removeItem(KEY); if (idb) await mediaTx("readwrite", st => st.clear()); media.clear(); db = seed(); corrupt = false; Object.assign(ui, { tab: "workout", exercise: null, workout: null, editing: null }); close(); break;
