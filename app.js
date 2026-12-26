@@ -353,16 +353,17 @@ const crop = e => ["Piernas", "Glúteos"].includes(e.muscle) ? "5 44 30 40" : e.
 const broken = new Set();
 function guideOf(e) {
   const g = window.GUIA, hit = g?.m?.[plain(e.name)], art = hit && g.img?.[hit[0]];
-  return art && !broken.has(art[1]) && !broken.has(art[2]) ? { title: art[0], start: art[1], end: art[2], variant: !!hit[1] } : null;
+  return art && !broken.has(art[1]) && !broken.has(art[2]) ? { title: art[0], start: art[1], end: art[2], variant: !!hit[1], repdb: !/^\d+$/.test(hit[0]) } : null;
 }
 const ownImg = e => { const src = imgSrc(e.image); return src && !broken.has(src) ? src : ""; };
 const external = src => src.startsWith("https:") ? ' referrerpolicy="no-referrer"' : "";
 const figures = (start, end) => `<div class="pair">${[["Inicio", start], ["Final", end]].map(([label, art]) => `<figure>${art}<figcaption>${label}</figcaption></figure>`).join("")}</div>`;
-const credit = 'Ilustración: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> (colores invertidos y tamaño reducido)';
+const credit = 'Ilustración: Everkinetic, CC BY-SA 4.0 (colores invertidos y tamaño reducido)';
+const creditRepDB = 'Ilustración: Exercise data by RepDB (repdb.co)';
 function guideBlock(e, g) {
   if (g) {
     const img = (src, pos) => `<img class="ink" src="${src}" alt="${esc(e.name)}: posición ${pos}" data-fallback="${esc(e.id)}">`;
-    return `<div class="guia">${g.variant ? `<span class="variant">Variante</span>` : ""}${figures(img(g.start, "inicial"), img(g.end, "final"))}<p>${g.variant ? "Ejercicio parecido, no idéntico: fíjate en el movimiento general. " : ""}${esc(g.title)} · ${credit}</p></div>`;
+    return `<div class="guia">${g.variant ? `<span class="variant">Variante</span>` : ""}${figures(img(g.start, "inicial"), img(g.end, "final"))}<p>${g.variant ? "Ejercicio parecido, no idéntico: fíjate en el movimiento general. " : ""}${esc(g.title)} · ${g.repdb ? creditRepDB : credit}</p></div>`;
   }
   const s = posesOf(e);
   return `<div class="guia">${figures(...s.poses)}<p>Esquema del patrón: ${esc(s.label.toLowerCase())}. Orienta el movimiento; no representa tu máquina ni sustituye la técnica.</p></div>`;
@@ -389,7 +390,7 @@ const ibtn = (a, name, label, v = "", cls = "") => `<button type="button" class=
 const GROUPS = { Todos: null, Pecho: ["Pecho"], Espalda: ["Espalda"], Pierna: ["Piernas", "Glúteos"], Hombro: ["Hombros"], Brazos: ["Brazos", "Bíceps", "Tríceps"], Core: ["Core"], "Full body": ["Full body"] };
 const plain = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const today = () => new Date().toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
-const title = text => `<header class="row head-main"><div><span class="eyebrow">${today()}</span><h1>${text}</h1></div>${ibtn("settings", "gear", "Ajustes")}</header>`;
+const title = (text, conFecha = false) => `<header class="row head-main"><div>${conFecha ? `<span class="eyebrow">${today()}</span>` : ""}<h1>${text}</h1></div>${ibtn("settings", "gear", "Ajustes")}</header>`;
 const options = (list, cur) => list.map(o => `<option ${o === cur ? "selected" : ""}>${esc(o)}</option>`).join("");
 
 // ---------- Entrenamiento ----------
@@ -449,11 +450,152 @@ function routineCard(r) {
 function workoutView() {
   if (db.active) return activeView();
   if (ui.editing) return routineEditor();
-  if (!db.routines.length) return `${title("Entrenamiento")}<section class="onboard"><h2>Monta tu primera rutina</h2>
+  if (!db.routines.length) return `${title("Entrenamiento", true)}<section class="onboard"><h2>Monta tu primera rutina</h2>
   <ol><li><b>Elige ejercicios</b><span>Del catálogo o creados por ti.</span></li><li><b>Define series y descansos</b><span>Une superseries si las usas.</span></li><li><b>Entrena y compara</b><span>Cada sesión guarda tu referencia para la siguiente.</span></li></ol>
   <div class="foot">${btn("rnew", "Crear rutina", "", "solid")}${btn("start", "Entrenar sin rutina", "", "link")}</div></section>`;
-  return `${title("Entrenamiento")}<div class="quick">${btn("start", "Sesión libre", "", "soft")}${btn("rnew", "+ Rutina", "", "soft")}</div>
+  return `${title("Entrenamiento", true)}<div class="quick">${btn("start", "Sesión libre", "", "soft")}${btn("rnew", "+ Rutina", "", "soft")}</div>
   ${db.routines.map(routineCard).join("")}`;
+}
+
+// ---------- Compartir (historia estilo Strava, 1080×1920) ----------
+const loadImg = src => new Promise(res => { if (!src) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+// Selector temporal de foto: solo para la tarjeta, no se guarda en los datos
+const pickPhoto = () => new Promise(res => {
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = "image/*"; inp.style.display = "none";
+  let done = false;
+  const finish = v => { if (done) return; done = true; inp.remove(); res(v); };
+  inp.addEventListener("change", () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return finish(null);
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { URL.revokeObjectURL(url); finish(im); };
+    im.onerror = () => { URL.revokeObjectURL(url); finish(null); };
+    im.src = url;
+  });
+  // Si cancela el selector, el foco vuelve a la ventana sin archivo elegido
+  window.addEventListener("focus", () => setTimeout(() => { if (!inp.files || !inp.files.length) finish(null); }, 900), { once: true });
+  document.body.appendChild(inp);
+  inp.click();
+});
+async function shareCard(id) {
+  const w = db.workouts.find(x => x.id === id);
+  if (!w) return;
+  try {
+    let photo = await loadImg(imgSrc(w.photo));
+    if (!photo) photo = await pickPhoto();
+    const W = 1080, H = 1920, X = 72, CW = W - 2 * X;
+    const FG = "#F5F5F3", MUT = "#8E8E93", DONE = "#7D9B76", DARK = "#10130C", HAIR = "rgba(245,245,243,.14)";
+    const SOFT = "rgba(245,245,243,.8)";
+    const FONT = `-apple-system, system-ui, "Segoe UI", Roboto, sans-serif`;
+    const SERIF = `Didot, "Bodoni MT", "Bodoni 72", "Playfair Display", Georgia, "Times New Roman", serif`;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const c = cv.getContext("2d");
+    c.fillStyle = "#0A0A0B"; c.fillRect(0, 0, W, H);
+    const logo = await loadImg("logo.png"); // pitbull con fondo transparente, sin caja
+    const pr = records(w);
+    const fecha = new Date(w.start).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    const fechaTxt = fecha.charAt(0).toUpperCase() + fecha.slice(1);
+    const stats = [["DURACIÓN", clock(duration(w))], ["VOLUMEN", fmt(volume(w)) + " kg"], ["SERIES", String(setCount(w))]];
+    // Envuelve el nombre a un máximo de líneas según el ancho disponible
+    const wrap = (size, maxW, maxLines) => {
+      c.font = `700 ${size}px ${SERIF}`;
+      const words = String(w.name).split(/\s+/), lines = [];
+      let line = "";
+      for (const word of words) {
+        const t = line ? line + " " + word : word;
+        if (c.measureText(t).width > maxW && line) { lines.push(line); line = word; if (lines.length === maxLines) { line = ""; break; } } else line = t;
+      }
+      if (line && lines.length < maxLines) lines.push(line);
+      if (lines.length === maxLines && words.join(" ") !== lines.join(" ")) lines[maxLines - 1] = lines[maxLines - 1].replace(/[\s,·-]+$/, "") + "…";
+      return lines;
+    };
+    const tracking = px => { try { c.letterSpacing = px; } catch {} };
+    const badgeW = () => { c.font = `700 27px ${FONT}`; return c.measureText(`${pr.length} PR`).width + 38; };
+    const badge = (x, y) => { // insignia salvia «N PR», devuelve su ancho
+      const tag = `${pr.length} PR`, tw = badgeW();
+      c.save(); c.shadowColor = "transparent";
+      c.fillStyle = DONE; c.beginPath(); c.roundRect(x, y - 25, tw, 50, 10); c.fill();
+      c.fillStyle = DARK; c.textBaseline = "middle"; c.fillText(tag, x + 19, y + 1);
+      c.restore();
+      return tw;
+    };
+    const statRow = (y, align) => { // etiquetas pequeñas encima de cifras grandes
+      stats.forEach(([label, val], k) => {
+        const colW = CW / 3, sx = align === "center" ? X + colW * k + colW / 2 : X + colW * k;
+        c.textAlign = align;
+        c.fillStyle = photo ? SOFT : MUT; c.font = `600 23px ${FONT}`; tracking("3px");
+        c.fillText(label, sx, y);
+        tracking("0px");
+        c.fillStyle = FG; c.font = `700 58px ${FONT}`;
+        c.fillText(val, sx, y + 58);
+        c.textAlign = "left";
+      });
+    };
+    // Marca protagonista: pitbull en línea blanca sobre el wordmark, centrado abajo
+    const brand = (logoW, wmSize, wmY) => {
+      if (logo) {
+        const lh = logoW * logo.height / logo.width;
+        c.save(); c.shadowColor = "transparent";
+        c.drawImage(logo, (W - logoW) / 2, wmY - 66 - lh, logoW, lh);
+        c.restore();
+      }
+      c.fillStyle = FG; c.font = `700 ${wmSize}px ${SERIF}`; tracking("12px");
+      c.textAlign = "center"; c.fillText("BULLDECK FIT", W / 2, wmY); c.textAlign = "left";
+      tracking("0px");
+    };
+    c.textBaseline = "middle";
+    if (photo) {
+      // Foto a pantalla completa (cover, recorte centrado)
+      const s = Math.max(W / photo.width, H / photo.height), dw = photo.width * s, dh = photo.height * s;
+      c.drawImage(photo, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      const g = c.createLinearGradient(0, H * 0.34, 0, H);
+      g.addColorStop(0, "rgba(10,10,11,0)"); g.addColorStop(0.52, "rgba(10,10,11,.58)"); g.addColorStop(1, "rgba(10,10,11,.93)");
+      c.fillStyle = g; c.fillRect(0, Math.round(H * 0.34), W, Math.round(H * 0.66));
+      c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = 14; c.shadowOffsetY = 2;
+      // Zona baja: nombre, fecha + PR, cifras; la marca cierra abajo en el centro
+      const logoH = logo ? 190 * logo.height / logo.width : 0;
+      const statsY = H - 80 - 66 - logoH - 118;
+      const metaY = statsY - 100;
+      const lines = wrap(78, CW, 2), lh = 94;
+      let y = metaY - 56 - lines.length * lh;
+      c.fillStyle = FG; c.font = `700 78px ${SERIF}`;
+      lines.forEach(l => { c.fillText(l, X, y + lh / 2); y += lh; });
+      let fx = X;
+      if (pr.length) fx += badge(fx, metaY) + 26;
+      c.fillStyle = SOFT; c.font = `400 30px ${FONT}`;
+      c.fillText(fechaTxt, fx, metaY + 1);
+      statRow(statsY, "left");
+      brand(190, 58, H - 80);
+      c.shadowColor = "transparent"; c.shadowBlur = 0; c.shadowOffsetY = 0;
+    } else {
+      // Póster sin foto: composición centrada sobre negro
+      c.strokeStyle = HAIR; c.lineWidth = 2; c.strokeRect(36, 36, W - 72, H - 72);
+      c.textAlign = "center";
+      c.fillStyle = MUT; c.font = `600 27px ${FONT}`; tracking("5px");
+      c.fillText(fechaTxt.toUpperCase(), W / 2, 520);
+      tracking("0px");
+      const lines = wrap(92, CW, 2), lh = 108;
+      c.fillStyle = FG; c.font = `700 92px ${SERIF}`;
+      let y = 612;
+      lines.forEach(l => { c.fillText(l, W / 2, y + lh / 2); y += lh; });
+      c.textAlign = "left";
+      if (pr.length) { badge((W - badgeW()) / 2, y + 56); y += 112; }
+      statRow(y + 104, "center");
+      brand(210, 62, H - 84);
+    }
+    const blob = await new Promise(res => cv.toBlob(res, "image/png"));
+    if (!blob) throw new Error("canvas");
+    const file = new File([blob], "bulldeck-fit-historia.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; }
+      catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = file.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  } catch { notify("No se pudo crear la imagen para compartir."); }
 }
 
 // ---------- Historial ----------
@@ -464,6 +606,7 @@ function historyView() {
     return `${btn("hback", icon("left") + "Historial", "", "link")}<span class="eyebrow">${date(w.start)}</span><h1>${esc(w.name)}</h1><div class="stats"><span>Duración<b>${clock(duration(w))}</b></span><span>Volumen<b>${fmt(volume(w))} kg</b></span><span>Series<b>${setCount(w)}</b></span></div>
     ${pr.map(p => `<p><span class="badge">PR</span> ${esc(p)}</p>`).join("")}${imgSrc(w.photo) ? `<img class="photo" src="${esc(imgSrc(w.photo))}" alt="Foto de la sesión">` : ""}
     ${w.items.map(i => `<section class="card">${btn("open", esc(exo(i.ex).name), i.ex, "name")}${i.note ? `<div class="mut">${esc(i.note)}</div>` : ""}${i.sets.map((s, j) => `<div class="row"><span class="mut ${s.type}">${s.type === "N" ? i.sets.slice(0, j + 1).filter(x => x.type === "N").length : s.type}</span><span>${describe(s, modeOf(i))}${s.rpe ? ` · RPE ${s.rpe}` : ""}</span></div>`).join("")}</section>`).join("")}
+    ${btn("share", "Compartir", w.id, "solid wide")}
     ${btn("wrm", "Eliminar entrenamiento", w.id, "link danger wide")}`;
   }
   let month = "";
@@ -636,12 +779,12 @@ function settingsSheet() {
   const used = ((localStorage.getItem(KEY) || "").length / 1e6).toFixed(2);
   const photos = ([...media.values()].reduce((a, v) => a + v.length, 0) / 1e6).toFixed(2);
   const blocked = inViewer() && !downloads;
-  sheet(`<h2>Ajustes</h2><p class="mut">Datos solo en este dispositivo. Ocupado: ${used} millones de caracteres (el límite ronda los 5). Fotos aparte: ${photos} MB.</p>
+  sheet(`<h2>Ajustes</h2><p class="mut">Todo se guarda solo en este iPhone. Exporta un respaldo de vez en cuando para no perder tu historial.</p>
   <h3>Respaldo</h3>${blocked ? `<p class="warn" role="alert">En el visor de Claude la descarga de archivos no está disponible. Copia el JSON o usa la versión en GitHub Pages para descargar el respaldo y restaurar <b>forja-mis-datos.json</b>.</p>` : inViewer() ? `<p class="mut">En el visor de Claude, al exportar se pedirá tu confirmación.</p>` : ""}
   ${btn("export", "Exportar JSON", "", "primary wide")}${btn("copyjson", "Copiar JSON al portapapeles", "", "soft wide")}<div id="copyout" role="status"></div>
   <label>Importar historial de Hevy (CSV)</label><input type="file" id="hevy" accept=".csv,text/csv"><label>Restaurar respaldo (JSON)</label><input type="file" id="imp" accept=".json,application/json">
   <label for="paste">o pega aquí el JSON copiado</label><textarea id="paste" rows="3" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="{ … }"></textarea>${btn("pasteimp", "Restaurar texto pegado", "", "soft wide")}
-  <h3>Imágenes y privacidad</h3><p class="mut">Las ilustraciones son de <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> (adaptadas). Tus fotos se guardan en este dispositivo. Si añades una imagen por URL, ese servidor externo recibe tu dirección IP cada vez que se carga.</p>
+  <h3>Imágenes y privacidad</h3><p class="mut">Las ilustraciones son de RepDB y de Everkinetic, adaptadas a los colores de la app. Exercise data by RepDB (repdb.co). Everkinetic, licencia CC BY-SA 4.0. Tus fotos se guardan en este dispositivo. Si añades una imagen por URL, ese servidor externo recibe tu dirección IP cada vez que se carga.</p>
   ${btn("wipe", "Borrar todos los datos", "", "link danger wide")}`);
 }
 async function copyBackup() {
@@ -956,6 +1099,7 @@ async function act(a, v) {
       ui.editing = null; top(); break;
     }
     case "wopen": ui.workout = v; top(); break;
+    case "share": return shareCard(v);
     case "hback": ui.workout = null; break;
     case "wrm": if (!(await ask("¿Eliminar este entrenamiento del historial?"))) return; db.workouts = db.workouts.filter(w => w.id !== v); ui.workout = null; break;
     case "month": ui.month = new Date(ui.month.getFullYear(), ui.month.getMonth() + Number(v), 1); break;
