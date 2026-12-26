@@ -1,7 +1,7 @@
 import base64, io, json
 from PIL import Image
 
-SRC = "/home/hatch/workspace/goals/bulldeck-como-empresa/files/bulldeck-icono-v81.png"
+SRC = "/home/hatch/workspace/forja/icono-oficial-fit.png"
 
 def icon_bytes(size):
     im = Image.open(SRC).convert("RGB")
