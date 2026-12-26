@@ -1,9 +1,12 @@
 "use strict";
 const KEY = "forja.v1";
-const setAppH = () => document.documentElement.style.setProperty("--app-h", window.innerHeight + "px");
+let dockH = 0;
+const syncDock = () => { const d = document.getElementById("dock"); if (!d) return; const h = d.offsetHeight; if (h && h !== dockH) { dockH = h; document.documentElement.style.setProperty("--dock-h", h + "px"); } };
+const setAppH = () => { document.documentElement.style.setProperty("--app-h", window.innerHeight + "px"); syncDock(); };
 setAppH();
 addEventListener("resize", setAppH);
 addEventListener("orientationchange", () => setTimeout(setAppH, 60));
+addEventListener("load", () => { setAppH(); setTimeout(setAppH, 400); }); // en iOS standalone la altura buena puede llegar tras el primer pintado
 if (window.visualViewport) visualViewport.addEventListener("resize", setAppH);
 const MUSCLES = ["Pecho","Espalda","Hombros","Bíceps","Tríceps","Brazos","Piernas","Glúteos","Core","Full body"];
 const EQUIP = ["Barra","Mancuernas","Máquina","Smith","Polea","Peso corporal","Banda","Trineo","Landmine","Trap bar","Accesorio"];
@@ -478,6 +481,17 @@ const pickPhoto = () => new Promise(res => {
   document.body.appendChild(inp);
   inp.click();
 });
+// Tarjeta ya generada, en memoria: la hoja la comparte con un gesto fresco (sin awaits previos)
+let pendingShare = null;
+function shareSheet(planB) {
+  if (!pendingShare) return;
+  const can = !planB && !!navigator.canShare && navigator.canShare({ files: [pendingShare.file] });
+  sheet(`<h2>Tu historia está lista</h2>
+  <img class="photo" src="${pendingShare.url}" alt="Tarjeta del entrenamiento lista para compartir">
+  ${can ? btn("doshare", "Compartir", "", "primary wide")
+    : `${btn("dlshare", "Descargar imagen", "", "primary wide")}<p class="mut">O mantén pulsada la imagen para guardarla directamente en Fotos.</p>`}
+  ${btn("close", "Cerrar", "", "link wide")}`);
+}
 async function shareCard(id) {
   const w = db.workouts.find(x => x.id === id);
   if (!w) return;
@@ -488,7 +502,7 @@ async function shareCard(id) {
     const FG = "#F5F5F3", MUT = "#8E8E93", DONE = "#7D9B76", DARK = "#10130C", HAIR = "rgba(245,245,243,.14)";
     const SOFT = "rgba(245,245,243,.8)";
     const FONT = `-apple-system, system-ui, "Segoe UI", Roboto, sans-serif`;
-    const SERIF = `Didot, "Bodoni MT", "Bodoni 72", "Playfair Display", Georgia, "Times New Roman", serif`;
+    const DISPLAY = `"Avenir Next Condensed","Helvetica Neue Condensed","Arial Narrow Bold","Roboto Condensed","Arial Narrow",sans-serif`;
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const c = cv.getContext("2d");
     c.fillStyle = "#0A0A0B"; c.fillRect(0, 0, W, H);
@@ -499,7 +513,7 @@ async function shareCard(id) {
     const stats = [["DURACIÓN", clock(duration(w))], ["VOLUMEN", fmt(volume(w)) + " kg"], ["SERIES", String(setCount(w))]];
     // Envuelve el nombre a un máximo de líneas según el ancho disponible
     const wrap = (size, maxW, maxLines) => {
-      c.font = `700 ${size}px ${SERIF}`;
+      c.font = `700 ${size}px ${DISPLAY}`;
       const words = String(w.name).split(/\s+/), lines = [];
       let line = "";
       for (const word of words) {
@@ -540,7 +554,7 @@ async function shareCard(id) {
         c.drawImage(logo, (W - logoW) / 2, wmY - 66 - lh, logoW, lh);
         c.restore();
       }
-      c.fillStyle = FG; c.font = `700 ${wmSize}px ${SERIF}`; tracking("12px");
+      c.fillStyle = FG; c.font = `700 ${wmSize}px ${DISPLAY}`; tracking("12px");
       c.textAlign = "center"; c.fillText("BULLDECK FIT", W / 2, wmY); c.textAlign = "left";
       tracking("0px");
     };
@@ -559,7 +573,7 @@ async function shareCard(id) {
       const metaY = statsY - 100;
       const lines = wrap(78, CW, 2), lh = 94;
       let y = metaY - 56 - lines.length * lh;
-      c.fillStyle = FG; c.font = `700 78px ${SERIF}`;
+      c.fillStyle = FG; c.font = `700 78px ${DISPLAY}`;
       lines.forEach(l => { c.fillText(l, X, y + lh / 2); y += lh; });
       let fx = X;
       if (pr.length) fx += badge(fx, metaY) + 26;
@@ -576,7 +590,7 @@ async function shareCard(id) {
       c.fillText(fechaTxt.toUpperCase(), W / 2, 520);
       tracking("0px");
       const lines = wrap(92, CW, 2), lh = 108;
-      c.fillStyle = FG; c.font = `700 92px ${SERIF}`;
+      c.fillStyle = FG; c.font = `700 92px ${DISPLAY}`;
       let y = 612;
       lines.forEach(l => { c.fillText(l, W / 2, y + lh / 2); y += lh; });
       c.textAlign = "left";
@@ -586,15 +600,9 @@ async function shareCard(id) {
     }
     const blob = await new Promise(res => cv.toBlob(res, "image/png"));
     if (!blob) throw new Error("canvas");
-    const file = new File([blob], "bulldeck-fit-historia.png", { type: "image/png" });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); return; }
-      catch (e) { if (e && e.name === "AbortError") return; }
-    }
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = file.name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    if (pendingShare) URL.revokeObjectURL(pendingShare.url);
+    pendingShare = { file: new File([blob], "bulldeck-fit-historia.png", { type: "image/png" }), url: URL.createObjectURL(blob) };
+    shareSheet(false); // vista previa en la app; el share sale del botón de la hoja, con gesto fresco
   } catch { notify("No se pudo crear la imagen para compartir."); }
 }
 
@@ -637,8 +645,8 @@ function chart(pts, label, unit) {
   const vs = pts.map(p => p.v), lo = Math.min(...vs), hi = Math.max(...vs), id = "area" + ++chartId;
   const xy = pts.map((p, i) => [pts.length > 1 ? 8 + i * 304 / (pts.length - 1) : 160, hi === lo ? 55 : 100 - (p.v - lo) / (hi - lo) * 90]);
   return `<section class="card chart"><div class="row"><b>${label}</b><span class="mut">máx. ${fmt(hi)} ${unit}</span></div>
-  <svg viewBox="0 0 320 112" role="img" aria-label="${label}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4da3ff" stop-opacity=".28"/><stop offset="1" stop-color="#4da3ff" stop-opacity="0"/></linearGradient></defs>
-  <path class="gridline" d="M8 10H312M8 55H312M8 100H312"/>${pts.length > 1 ? `<path fill="url(#${id})" d="M${xy[0][0]} 108L${xy.join("L")}L${xy.at(-1)[0]} 108Z"/>` : ""}<polyline points="${xy.join(" ")}" fill="none" stroke="#4da3ff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${xy.at(-1)[0]}" cy="${xy.at(-1)[1]}" r="3.5" fill="#4da3ff"/></svg>
+  <svg viewBox="0 0 320 112" role="img" aria-label="${label}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7BA7D9" stop-opacity=".28"/><stop offset="1" stop-color="#7BA7D9" stop-opacity="0"/></linearGradient></defs>
+  <path class="gridline" d="M8 10H312M8 55H312M8 100H312"/>${pts.length > 1 ? `<path fill="url(#${id})" d="M${xy[0][0]} 108L${xy.join("L")}L${xy.at(-1)[0]} 108Z"/>` : ""}<polyline points="${xy.join(" ")}" fill="none" stroke="#7BA7D9" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${xy.at(-1)[0]}" cy="${xy.at(-1)[1]}" r="3.5" fill="#7BA7D9"/></svg>
   <div class="row mut small"><span>${date(pts[0].t)}</span><span>${date(pts.at(-1).t)}</span></div></section>`;
 }
 function statsFor(ex) {
@@ -689,7 +697,7 @@ function render() {
     ? `<h1>Datos ilegibles</h1><p>No se ha sobrescrito nada. Descarga la copia en bruto y después importa un respaldo.</p>${btn("raw", "Descargar copia en bruto", "", "wide")}${btn("settings", "Ajustes", "", "primary wide")}`
     : { workout: workoutView, history: historyView, exercises: exercisesView, progress: progressView }[ui.tab]();
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === ui.tab));
-  totals();
+  totals(); syncDock();
 }
 function totals() {
   if (!db.active || !$("vol")) return;
@@ -1100,6 +1108,20 @@ async function act(a, v) {
     }
     case "wopen": ui.workout = v; top(); break;
     case "share": return shareCard(v);
+    case "doshare": { // sin awaits antes: navigator.share va directo en el gesto del botón, con el File ya creado
+      const f = pendingShare?.file;
+      if (!f || !navigator.share) { shareSheet(true); return; }
+      try { await navigator.share({ files: [f] }); }
+      catch (e) { if (e?.name !== "AbortError") shareSheet(true); }
+      return;
+    }
+    case "dlshare": {
+      if (!pendingShare) return;
+      const a = document.createElement("a");
+      a.href = pendingShare.url; a.download = pendingShare.file.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      return;
+    }
     case "hback": ui.workout = null; break;
     case "wrm": if (!(await ask("¿Eliminar este entrenamiento del historial?"))) return; db.workouts = db.workouts.filter(w => w.id !== v); ui.workout = null; break;
     case "month": ui.month = new Date(ui.month.getFullYear(), ui.month.getMonth() + Number(v), 1); break;
@@ -1239,6 +1261,7 @@ function tick() {
   else if (db.restEnd && Date.now() - db.restEnd > 3e5) { db.restEnd = 0; save(); bar.hidden = true; } // caducado hace más de 5 min
   else if (db.restEnd) { db.restEnd = 0; save(); bar.hidden = false; bar.classList.add("zero"); $("left").textContent = "¡Vamos!"; beep(); ringing = setTimeout(() => { bar.hidden = true; ringing = 0; }, 4000); }
   else if (!ringing) bar.hidden = true;
+  syncDock(); // si el temporizador aparece/desaparece, --dock-h sigue a la altura real del dock
 }
 setInterval(tick, 250);
 document.addEventListener("pointerdown", unlockAudio, { once: true });

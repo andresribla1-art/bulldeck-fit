@@ -13,14 +13,14 @@
 <title>BullDeck Fit</title>
 <style>
 :root{--bg:#0A0A0B;--l1:#131315;--l2:#1A1A1D;--l3:#232327;--card:#131315;--hair:rgba(255,255,255,.075);--fg:#F5F5F3;--mut:#8E8E93;--volt:#7BA7D9;--fill:#F5F5F3;--done:#7D9B76;--ink:#0A0A0B;--red:#E5604F;--amber:#7BA7D9;--purple:#8E8E93;--blue:#7BA7D9;
---sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--pad:max(18px,calc((100vw - 524px)/2));--ease:cubic-bezier(.32,.72,0,1);--serif:"Didot","Bodoni MT","Bodoni 72","Playfair Display",Georgia,"Times New Roman",serif}
+--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--pad:max(18px,calc((100vw - 524px)/2));--ease:cubic-bezier(.32,.72,0,1);--disp:"Avenir Next Condensed","Helvetica Neue Condensed","Arial Narrow Bold","Roboto Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{color-scheme:dark;-webkit-text-size-adjust:100%}
+html{color-scheme:dark;-webkit-text-size-adjust:100%;background:var(--bg)}
 body{margin:0;position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;height:var(--app-h,100dvh);display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--fg);font:16px/1.38 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
-main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--pad) 36px}
+main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--pad) calc(var(--dock-h,66px) + 20px)}
 main::before{content:"";display:block;height:calc(var(--sat) + 14px)}
-h1{font-family:var(--serif);font-size:29px;font-weight:600;letter-spacing:-.012em;line-height:1.12;margin:2px 0 0}
-h2{font-family:var(--serif);font-size:20px;font-weight:600;letter-spacing:-.01em;margin:32px 0 12px}
+h1{font-family:var(--disp);font-size:31px;font-weight:700;letter-spacing:.005em;line-height:1.08;margin:2px 0 0}
+h2{font-family:var(--disp);font-size:21px;font-weight:700;letter-spacing:.01em;margin:32px 0 12px}
 h3,.lhead,.eyebrow{font-size:11px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin:28px 0 6px}
 .eyebrow{display:block;margin:0}.head-main{margin-bottom:22px;align-items:flex-end}
 button,input,select,textarea{font:inherit;color:inherit;border:0;min-width:0;font-variant-numeric:tabular-nums}
@@ -105,8 +105,9 @@ main>.stats{justify-content:flex-start;gap:32px;margin:16px 0 22px}
 .chart svg{width:100%;height:auto;margin:8px 0 4px}.gridline{stroke:var(--hair);stroke-width:1;fill:none}.small{font-size:11px}
 .range{display:flex;padding:3px;background:var(--l1);border-radius:999px;margin:8px 0}.range button{flex:1;min-width:0;padding:0 4px;border-radius:999px;background:none;font-size:13px;font-weight:650;color:var(--mut)}.range button.on{background:var(--l3);color:var(--fg)}
 .prs{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}.prs div{padding:12px 0;border-top:1px solid var(--hair)}.prs span{display:block;color:var(--mut);font-size:12px}.prs b{display:block;font-size:30px;font-weight:650;letter-spacing:-.03em}.prs small{font-size:12px;color:var(--mut);font-weight:500;letter-spacing:0}
-/* muelle: en el flujo, nunca encima del contenido */
-#dock{flex:none;display:flex;flex-direction:column;gap:0;padding:0}
+/* muelle: fijo al borde inferior real de la pantalla (cinturón y tirantes en iOS);
+   el hueco para el contenido lo da el padding-bottom de main con --dock-h */
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;flex-direction:column;gap:0;padding:0;background:#0A0A0B}
 #rest{width:calc(100% - 28px);max-width:496px;margin:6px auto 8px;background:var(--l2);border-radius:999px}
 nav{width:100%;margin:0;background:#0D0D0F;border-top:1px solid var(--hair)}
 #rest{padding:4px 6px 4px 20px;animation:up .3s var(--ease)}#rest b{font-size:26px;font-weight:700;letter-spacing:-.03em;color:var(--volt)}#rest button{border-radius:999px;background:var(--l3)}#rest .link{background:none}#rest.zero{background:var(--fill);animation:pulse .6s 5}#rest.zero b,#rest.zero .link{color:var(--ink)}
