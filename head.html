@@ -19,8 +19,6 @@
 html{height:100%;margin:0;color-scheme:dark;-webkit-text-size-adjust:100%;background:var(--bg);overscroll-behavior:none}
 body{height:100%;margin:0;position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--fg);font:16px/1.38 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
 html.ios-sa body{height:100vh;height:100lvh;bottom:auto}
-html.ios-sa #sheet{max-height:calc(100vh - max(12px,var(--sat)));max-height:calc(100lvh - max(12px,var(--sat)))}
-html.ios-sa #sheet.tall{height:calc(100lvh - max(12px,var(--sat)))}
 main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 var(--pad)}
 main::before{content:"";display:block;height:calc(var(--sat) + 16px)}
 main::after{content:"";display:block;height:20px}
@@ -128,9 +126,9 @@ nav button.on{color:var(--volt);background:none}nav svg.i{width:23px;height:23px
 @keyframes pulse{50%{opacity:.5}}@keyframes up{from{transform:translateY(16px);opacity:0}}
 /* paneles: acciones en lista, lo destructivo aparte */
 dialog{color:var(--fg);background:var(--l1);border:1px solid var(--hair)}dialog::backdrop{background:rgba(0,0,0,.66);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-#sheet{width:100%;max-width:560px;max-height:calc(100dvh - max(12px,var(--sat)));margin:auto auto 0;border-radius:28px 28px 0 0;border-width:1px 0 0;padding:0;overflow:hidden}
+#sheet{width:100%;max-width:560px;max-height:calc(100dvh - var(--sat) - 12px);margin:auto auto 0;border-radius:28px 28px 0 0;border-width:1px 0 0;padding:0;overflow:hidden}
 #sheet[open]{display:flex;flex-direction:column;animation:slide .38s var(--ease)}@keyframes slide{from{transform:translateY(100%)}}
-#sheet.tall{height:calc(100dvh - max(12px,var(--sat)))}
+#sheet.tall{height:calc(100dvh - var(--sat) - 12px)}
 .handle{flex:none;touch-action:none;position:relative;min-height:15px}.handle::before{content:"";position:absolute;top:8px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:99px;background:var(--l3)}
 .shead{flex:none;display:flex;align-items:flex-start;gap:12px;padding:14px var(--pad) 8px}.shead h2{margin:0;flex:1;min-width:0}.shead .icon{background:var(--l2);flex:none;margin-top:-3px}
 .body{overflow-y:auto;overscroll-behavior:contain;padding:0 var(--pad) calc(var(--sab) + 22px);flex:1;min-height:0;display:flex;flex-direction:column}.body>*{flex-shrink:0}.body h2{margin:0 0 14px}.body .list.scroll{flex:1 1 0;overflow-y:auto;min-height:0;overscroll-behavior:contain}.body .foot{margin-top:10px}
