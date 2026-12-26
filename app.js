@@ -1,13 +1,5 @@
 "use strict";
 const KEY = "forja.v1";
-let dockH = 0;
-const syncDock = () => { const d = document.getElementById("dock"); if (!d) return; const h = d.offsetHeight; if (h && h !== dockH) { dockH = h; document.documentElement.style.setProperty("--dock-h", h + "px"); } };
-const setAppH = () => { document.documentElement.style.setProperty("--app-h", window.innerHeight + "px"); syncDock(); };
-setAppH();
-addEventListener("resize", setAppH);
-addEventListener("orientationchange", () => setTimeout(setAppH, 60));
-addEventListener("load", () => { setAppH(); setTimeout(setAppH, 400); }); // en iOS standalone la altura buena puede llegar tras el primer pintado
-if (window.visualViewport) visualViewport.addEventListener("resize", setAppH);
 const MUSCLES = ["Pecho","Espalda","Hombros","Bíceps","Tríceps","Brazos","Piernas","Glúteos","Core","Full body"];
 const EQUIP = ["Barra","Mancuernas","Máquina","Smith","Polea","Peso corporal","Banda","Trineo","Landmine","Trap bar","Accesorio"];
 const KINDS = ["Fuerza","Potencia","Pliometría","Isométrico","Acarreo"];
@@ -697,7 +689,7 @@ function render() {
     ? `<h1>Datos ilegibles</h1><p>No se ha sobrescrito nada. Descarga la copia en bruto y después importa un respaldo.</p>${btn("raw", "Descargar copia en bruto", "", "wide")}${btn("settings", "Ajustes", "", "primary wide")}`
     : { workout: workoutView, history: historyView, exercises: exercisesView, progress: progressView }[ui.tab]();
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === ui.tab));
-  totals(); syncDock();
+  totals();
 }
 function totals() {
   if (!db.active || !$("vol")) return;
@@ -1271,7 +1263,6 @@ function tick() {
   else if (db.restEnd && Date.now() - db.restEnd > 3e5) { db.restEnd = 0; save(); bar.hidden = true; } // caducado hace más de 5 min
   else if (db.restEnd) { db.restEnd = 0; save(); bar.hidden = false; bar.classList.add("zero"); $("left").textContent = "¡Vamos!"; beep(); ringing = setTimeout(() => { bar.hidden = true; ringing = 0; }, 4000); }
   else if (!ringing) bar.hidden = true;
-  syncDock(); // si el temporizador aparece/desaparece, --dock-h sigue a la altura real del dock
 }
 setInterval(tick, 250);
 document.addEventListener("pointerdown", unlockAudio, { once: true });
