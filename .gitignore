@@ -1,0 +1,5 @@
+# Datos personales: nunca al repositorio
+forja-mis-datos.json
+forja-*.json
+*.csv
+__pycache__/
