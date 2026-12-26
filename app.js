@@ -402,14 +402,13 @@ function setRow(it, i, s, j, n, p) {
 }
 function activeView() {
   const w = db.active, gs = groups(w.items);
-  return `<div class="top"><div class="row"><input id="wname" value="${esc(w.name)}" aria-label="Nombre de la sesión">${ibtn("smenu", "more", "Opciones de la sesión")}${btn("finish", "Finalizar", "", "pill")}</div>
-  <div class="stats"><span>${w.pausedAt ? "En pausa" : "Duración"}<b id="dur">${clock(duration(w))}</b></span><span>Volumen<b id="vol"></b></span><span>Series<b id="cnt"></b></span><span>Mejor 1RM<b id="orm"></b></span></div></div>
+  return `<div class="top"><div class="row"><input id="wname" value="${esc(w.name)}" aria-label="Nombre de la sesión">${ibtn("smenu", "more", "Opciones de la sesión")}</div>
+  <div class="stats"><span>${w.pausedAt ? "En pausa" : "Duración"}<b id="dur">${clock(duration(w))}</b></span><span>Volumen<b id="vol"></b></span><span>Series<b id="cnt"></b></span><span>Mejor 1RM<b id="orm"></b></span>${btn("finish", "Finalizar", "", "pill")}</div></div>
   ${w.items.map((it, i) => {
     const e = exo(it.ex), mode = modeOf(it), prev = previous(it.ex, mode), sg = gs[i]; let n = 0;
     return `<section class="card ${sg ? "ss c" + sg.color : ""}">${sg ? `<span class="sslabel">${sg.label}</span>` : ""}<div class="row"><button type="button" class="peek" data-a="guide" data-v="${esc(e.id)}" aria-label="Ver guía del ejercicio">${thumb(e)}</button><div class="grow">${btn("open", esc(e.name), e.id, "name")}<div class="mut">${[esc(e.muscle), e.kind !== "Fuerza" ? `<em>${esc(e.kind)}</em>` : "", it.kg ? "objetivo " + fmt(it.kg) + " kg" : "", it.target ? esc(it.target) : ""].filter(Boolean).join(" · ")}</div></div>${ibtn("menu", "more", "Opciones", i)}</div>
     <textarea class="note" data-note="${i}" rows="${noteRows(it.note ?? e.note)}" placeholder="Añadir nota" aria-label="Nota">${esc(it.note ?? e.note)}</textarea>
-    <div class="tools">${btn("mode", MODES[mode], i, "chip")}${mode === "r" ? "" : btn("plates", "Discos", i, "chip")}</div>
-    <div class="grid head ${mode}"><span>SET</span><span>ANTERIOR</span>${mode === "r" ? "<span></span>" : btn("plates", "KG", i, "kgh")}<span>${mode === "wt" ? "SEG" : "REPS"}</span><span>✓</span></div>
+    <div class="grid head ${mode} ${mode === "r" ? "" : "crowded"}"><span>SET</span><span class="hcell"><span class="hlabel">ANTERIOR</span><span class="tools">${btn("mode", MODES[mode], i, "chip")}${mode === "r" ? "" : btn("plates", "Discos", i, "chip")}</span></span>${mode === "r" ? "<span></span>" : btn("plates", "KG", i, "kgh")}<span>${mode === "wt" ? "SEG" : "REPS"}</span><span>✓</span></div>
     ${it.sets.map((s, j) => { if (s.type === "N") n++; return setRow(it, i, s, j, n, prev[j]); }).join("")}
     <div class="actions">${btn("addset", "+ Añadir serie", i, "add")}<button type="button" class="less" data-a="delset" data-v="${i}" aria-label="Eliminar última serie">Quitar última</button></div></section>`;
   }).join("")}
@@ -521,8 +520,8 @@ async function shareCard(id) {
     const badge = (x, y) => { // insignia salvia «N PR», devuelve su ancho
       const tag = `${pr.length} PR`, tw = badgeW();
       c.save(); c.shadowColor = "transparent";
-      c.fillStyle = DONE; c.beginPath(); c.roundRect(x, y - 25, tw, 50, 10); c.fill();
-      c.fillStyle = DARK; c.textBaseline = "middle"; c.fillText(tag, x + 19, y + 1);
+      c.fillStyle = "rgba(125,155,118,.17)"; c.beginPath(); c.roundRect(x, y - 25, tw, 50, 10); c.fill();
+      c.fillStyle = DONE; c.textBaseline = "middle"; c.fillText(tag, x + 19, y + 1);
       c.restore();
       return tw;
     };
@@ -604,7 +603,7 @@ function historyView() {
   if (w) {
     const pr = records(w);
     return `${btn("hback", icon("left") + "Historial", "", "link")}<span class="eyebrow">${date(w.start)}</span><h1>${esc(w.name)}</h1><div class="stats"><span>Duración<b>${clock(duration(w))}</b></span><span>Volumen<b>${fmt(volume(w))} kg</b></span><span>Series<b>${setCount(w)}</b></span></div>
-    ${pr.map(p => `<p><span class="badge">PR</span> ${esc(p)}</p>`).join("")}${imgSrc(w.photo) ? `<img class="photo" src="${esc(imgSrc(w.photo))}" alt="Foto de la sesión">` : ""}
+    ${pr.map(p => `<p><span class="badge">PR</span> ${esc(p)}</p>`).join("")}${imgSrc(w.photo) ? `<img class="photo wphoto" src="${esc(imgSrc(w.photo))}" alt="Foto de la sesión">` : ""}
     ${w.items.map(i => `<section class="card">${btn("open", esc(exo(i.ex).name), i.ex, "name")}${i.note ? `<div class="mut">${esc(i.note)}</div>` : ""}${i.sets.map((s, j) => `<div class="row"><span class="mut ${s.type}">${s.type === "N" ? i.sets.slice(0, j + 1).filter(x => x.type === "N").length : s.type}</span><span>${describe(s, modeOf(i))}${s.rpe ? ` · RPE ${s.rpe}` : ""}</span></div>`).join("")}</section>`).join("")}
     ${btn("share", "Compartir", w.id, "solid wide")}
     ${btn("wrm", "Eliminar entrenamiento", w.id, "link danger wide")}`;
@@ -674,7 +673,7 @@ function progressView() {
     const k = exo(i.ex).muscle; const v = ui.dist === "sets" ? working(i).length : working(i).reduce((a, s) => a + (modeOf(i) === "wr" ? s.kg * s.reps : 0), 0);
     if (v) dist[k] = (dist[k] || 0) + v; }));
   const max = Math.max(1, ...Object.values(dist));
-  return `${title("Progreso")}<section class="card"><div class="row"><span>Racha semanal</span><b>${streak()} ${streak() === 1 ? "semana" : "semanas"}</b></div>
+  return `${title("Progreso")}<section class="card"><div class="row streak"><span>Racha semanal</span><b>${streak()} ${streak() === 1 ? "semana" : "semanas"}</b></div>
   <div class="row">${ibtn("month", "left", "Mes anterior", -1, "blue")}<b>${ui.month.toLocaleDateString("es-ES", { month: "long", year: "numeric" })}</b>${ibtn("month", "right", "Mes siguiente", 1, "blue")}</div>
   <div class="cal">${["L","M","X","J","V","S","D"].map(d => `<span class="mut">${d}</span>`).join("")}${"<span></span>".repeat(offset)}
   ${Array.from({ length: days }, (_, d) => `<span class="${hits.has(new Date(y, m, d + 1).toDateString()) ? "hit" : ""}">${d + 1}</span>`).join("")}</div></section>
@@ -1273,7 +1272,7 @@ openMedia().then(() => { render(); tick(); });
 navigator.storage?.persist?.();
 if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") {
   // APPV debe coincidir siempre con el CACHE de sw.js al publicar una versión.
-  const APPV = "forja-v16";
+  const APPV = "forja-v17";
   let lastCheck = 0, reloading = false;
   const hadController = !!navigator.serviceWorker.controller;
   const doReload = () => { if (!reloading) { reloading = true; location.reload(); } };
