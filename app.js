@@ -700,7 +700,8 @@ function totals() {
 function sheet(html, tall) {
   const d = $("sheet"), keep = d.open ? d.querySelector(".body")?.scrollTop : 0;
   d.classList.toggle("tall", !!tall); d.style.transform = "";
-  d.innerHTML = `<div class="handle">${ibtn("close", "x", "Cerrar")}</div><div class="body">${html}</div>`;
+  const m = html.match(/^\s*<h2>([\s\S]*?)<\/h2>/), title = m ? m[1] : "", rest = m ? html.slice(m[0].length) : html;
+  d.innerHTML = `<div class="handle"></div><div class="shead"><h2>${title}</h2>${ibtn("close", "x", "Cerrar")}</div><div class="body">${rest}</div>`;
   if (!d.open) d.showModal();
   d.querySelector(".body").scrollTop = keep || 0;
 }
@@ -1221,7 +1222,7 @@ document.addEventListener("change", async ev => {
 // Deslizar una serie a la izquierda revela eliminar
 let drag = null;
 document.addEventListener("pointerdown", ev => {
-  const row = ev.target.closest(".set .grid"), handle = ev.target.closest(".handle");
+  const row = ev.target.closest(".set .grid"), handle = ev.target.closest(".handle, .shead");
   document.querySelectorAll(".set.swiping").forEach(x => { if (!x.contains(ev.target)) { x.classList.remove("swiping"); x.lastElementChild.style.transform = ""; } });
   if (ev.target.closest("[data-a=close]")) return;
   if (row) drag = { el: row, x: ev.clientX, y: ev.clientY, base: row.parentElement.classList.contains("swiping") ? -80 : 0, dx: 0 };
@@ -1272,7 +1273,7 @@ openMedia().then(() => { render(); tick(); });
 navigator.storage?.persist?.();
 if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") {
   // APPV debe coincidir siempre con el CACHE de sw.js al publicar una versión.
-  const APPV = "forja-v17";
+  const APPV = "forja-v18";
   let lastCheck = 0, reloading = false;
   const hadController = !!navigator.serviceWorker.controller;
   const doReload = () => { if (!reloading) { reloading = true; location.reload(); } };
