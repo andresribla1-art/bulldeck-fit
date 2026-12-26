@@ -114,13 +114,15 @@ main>.stats{justify-content:flex-start;gap:32px;margin:16px 0 22px}
 .chart svg{width:100%;height:auto;margin:8px 0 4px}.gridline{stroke:var(--hair);stroke-width:1;fill:none}.small{font-size:11px}
 .range{display:flex;padding:3px;background:var(--l1);border-radius:999px;margin:8px 0}.range button{flex:1;min-width:0;padding:0 4px;border-radius:999px;background:none;font-size:13px;font-weight:650;color:var(--mut)}.range button.on{background:var(--l3);color:var(--fg)}
 .prs{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}.prs div{padding:12px 0;border-top:1px solid var(--hair)}.prs span{display:block;color:var(--mut);font-size:12px}.prs b{display:block;font-size:30px;font-weight:650;letter-spacing:-.03em}.prs small{font-size:12px;color:var(--mut);font-weight:500;letter-spacing:0}
-/* muelle flotante estilo BullDeck Finance: pastilla translúcida sobre el contenido.
-   main ocupa todo el alto; su ::after (100px; 160px con el temporizador visible) deja
-   descansar la última tarjeta completa sobre la pastilla: 20 de despegue + 64 de
-   pastilla + 16 de aire (con temporizador: + 52 de su pastilla y 8 de separación) */
-#dock{position:absolute;left:18px;right:18px;max-width:560px;margin:0 auto;bottom:max(10px,calc(var(--sab) - 14px));z-index:30;display:flex;flex-direction:column;padding:0;background:none}
-#rest{width:100%;margin:0 0 8px;background:rgba(19,19,22,.55);border:1px solid var(--hair);border-radius:999px;box-shadow:0 12px 32px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
-nav{width:100%;margin:0;background:rgba(19,19,22,.55);border:1px solid var(--hair);border-radius:999px;box-shadow:0 12px 32px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
+/* muelle flotante estilo BullDeck Finance: pastilla fija a la pantalla sobre el
+   contenido, con fondo sólido (sin backdrop-filter: en iOS el contenido de la capa
+   con blur se pintaba desplazado dentro del body fijo estirado, v23).
+   main ocupa todo el alto; su ::after (92px; 158px con el temporizador visible) deja
+   descansar la última tarjeta completa sobre la pastilla: 20 de despegue + 54 de
+   pastilla + 18 de aire (con temporizador: + 54 de su pastilla y 8 de separación) */
+#dock{position:fixed;left:18px;right:18px;max-width:560px;margin:0 auto;bottom:max(10px,calc(var(--sab) - 14px));z-index:30;display:flex;flex-direction:column;padding:0;background:none}
+#rest{width:100%;margin:0 0 8px;background:rgba(19,19,22,.92);border:1px solid var(--hair);border-radius:999px;box-shadow:0 12px 32px rgba(0,0,0,.45)}
+nav{width:100%;margin:0;background:rgba(19,19,22,.92);border:1px solid var(--hair);border-radius:999px;box-shadow:0 12px 32px rgba(0,0,0,.45)}
 #rest[hidden]{display:none}#rest{padding:4px 6px 4px 20px;animation:up .3s var(--ease)}#rest b{font-size:26px;font-weight:700;letter-spacing:-.03em;color:var(--volt)}#rest button{border-radius:999px;background:var(--l3)}#rest .link{background:none}#rest.zero{background:var(--fill);animation:pulse .6s 5}#rest.zero b,#rest.zero .link{color:var(--ink)}
 nav{display:flex;padding:4px 6px}
 nav button{flex:1;min-width:0;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:none;border-radius:999px;color:var(--dim2);font-size:10px;font-weight:600;padding:1px 0}

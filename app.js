@@ -1,6 +1,6 @@
 "use strict";
 const KEY = "forja.v1";
-const APPV = "forja-v22"; // debe coincidir siempre con el CACHE de sw.js al publicar una versión
+const APPV = "forja-v23"; // debe coincidir siempre con el CACHE de sw.js al publicar una versión
 const MUSCLES = ["Pecho","Espalda","Hombros","Bíceps","Tríceps","Brazos","Piernas","Glúteos","Core","Full body"];
 const EQUIP = ["Barra","Mancuernas","Máquina","Smith","Polea","Peso corporal","Banda","Trineo","Landmine","Trap bar","Accesorio"];
 const KINDS = ["Fuerza","Potencia","Pliometría","Isométrico","Acarreo"];
