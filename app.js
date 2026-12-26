@@ -1271,4 +1271,25 @@ window.addEventListener("pageshow", tick);
 render(); tick();
 openMedia().then(() => { render(); tick(); });
 navigator.storage?.persist?.();
-if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") {
+  // APPV debe coincidir siempre con el CACHE de sw.js al publicar una versión.
+  const APPV = "forja-v14";
+  let lastCheck = 0, reloading = false;
+  const hadController = !!navigator.serviceWorker.controller;
+  const doReload = () => { if (!reloading) { reloading = true; location.reload(); } };
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController) doReload(); });
+  navigator.serviceWorker.register("sw.js").then(reg => {
+    const check = async () => {
+      const now = Date.now(); if (now - lastCheck < 60000) return; lastCheck = now;
+      try { reg.update(); } catch { /* sin conexión: nada */ }
+      try {
+        const r = await fetch("sw.js", { cache: "no-store" });
+        if (!r.ok) return;
+        const m = (await r.text()).match(/forja-v\d+/);
+        if (m && m[0] !== APPV) doReload();
+      } catch { /* sin conexión: nada */ }
+    };
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+    check();
+  }).catch(() => {});
+}
