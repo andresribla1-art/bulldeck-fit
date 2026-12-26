@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>BullDeck Fit</title>
 <style>
-:root{--bg:#0A0A0B;--l1:#131315;--l2:#1A1A1D;--l3:#232327;--card:#131315;--hair:rgba(255,255,255,.075);--fg:#F5F5F3;--mut:#8E8E93;--volt:#7BA7D9;--fill:#F5F5F3;--done:#7D9B76;--ink:#0A0A0B;--red:#E5604F;--amber:#7BA7D9;--purple:#8E8E93;--blue:#7BA7D9;
+:root{--bg:#0A0A0B;--l1:#131315;--l2:#1A1A1D;--l3:#232327;--card:#131315;--hair:rgba(255,255,255,.075);--fg:#F5F5F3;--mut:#8E8E93;--dim2:#B9B9BF;--volt:#7BA7D9;--fill:#F5F5F3;--done:#7D9B76;--ink:#0A0A0B;--red:#E5604F;--amber:#7BA7D9;--purple:#8E8E93;--blue:#7BA7D9;
 --sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--pad:max(20px,calc((100vw - 524px)/2));--ease:cubic-bezier(.32,.72,0,1);--disp:"Avenir Next Condensed","Helvetica Neue Condensed","Arial Narrow Bold","Roboto Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{height:100%;margin:0;color-scheme:dark;-webkit-text-size-adjust:100%;background:var(--bg);overscroll-behavior:none}
@@ -21,7 +21,7 @@ body{height:100%;margin:0;position:fixed;inset:0;display:flex;flex-direction:col
 html.ios-sa body{height:100vh;height:100lvh;bottom:auto}
 main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 var(--pad)}
 main::before{content:"";display:block;height:calc(var(--sat) + 16px)}
-main::after{content:"";display:block;height:100px}body:has(#rest:not([hidden])) main::after{height:160px}
+main::after{content:"";display:block;height:92px}body:has(#rest:not([hidden])) main::after{height:158px}
 h1{font-family:var(--disp);font-size:31px;font-weight:700;letter-spacing:.005em;line-height:1.08;margin:2px 0 0}
 h2{font-family:var(--disp);font-size:21px;font-weight:700;letter-spacing:.01em;margin:32px 0 12px}
 h3,.lhead,.eyebrow{font-size:11px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin:28px 0 6px}
@@ -118,13 +118,13 @@ main>.stats{justify-content:flex-start;gap:32px;margin:16px 0 22px}
    main ocupa todo el alto; su ::after (100px; 160px con el temporizador visible) deja
    descansar la última tarjeta completa sobre la pastilla: 20 de despegue + 64 de
    pastilla + 16 de aire (con temporizador: + 52 de su pastilla y 8 de separación) */
-#dock{position:absolute;left:12px;right:12px;max-width:560px;margin:0 auto;bottom:max(10px,calc(var(--sab) - 14px));z-index:30;display:flex;flex-direction:column;padding:0;background:none}
-#rest{width:100%;margin:0 0 8px;background:rgba(19,19,22,.85);border:1px solid var(--hair);border-radius:999px;box-shadow:0 12px 32px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
-nav{width:100%;margin:0;background:rgba(19,19,22,.72);border:1px solid var(--hair);border-radius:999px;box-shadow:0 12px 32px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
-#rest{padding:4px 6px 4px 20px;animation:up .3s var(--ease)}#rest b{font-size:26px;font-weight:700;letter-spacing:-.03em;color:var(--volt)}#rest button{border-radius:999px;background:var(--l3)}#rest .link{background:none}#rest.zero{background:var(--fill);animation:pulse .6s 5}#rest.zero b,#rest.zero .link{color:var(--ink)}
-nav{display:flex;padding:6px}
-nav button{flex:1;min-width:0;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border-radius:999px;color:var(--mut);font-size:10px;font-weight:600;padding:2px 0}
-nav button.on{color:var(--volt);background:rgba(123,167,217,.14)}nav svg.i{width:23px;height:23px}
+#dock{position:absolute;left:18px;right:18px;max-width:560px;margin:0 auto;bottom:max(10px,calc(var(--sab) - 14px));z-index:30;display:flex;flex-direction:column;padding:0;background:none}
+#rest{width:100%;margin:0 0 8px;background:rgba(19,19,22,.55);border:1px solid var(--hair);border-radius:999px;box-shadow:0 12px 32px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
+nav{width:100%;margin:0;background:rgba(19,19,22,.55);border:1px solid var(--hair);border-radius:999px;box-shadow:0 12px 32px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
+#rest[hidden]{display:none}#rest{padding:4px 6px 4px 20px;animation:up .3s var(--ease)}#rest b{font-size:26px;font-weight:700;letter-spacing:-.03em;color:var(--volt)}#rest button{border-radius:999px;background:var(--l3)}#rest .link{background:none}#rest.zero{background:var(--fill);animation:pulse .6s 5}#rest.zero b,#rest.zero .link{color:var(--ink)}
+nav{display:flex;padding:4px 6px}
+nav button{flex:1;min-width:0;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:none;border-radius:999px;color:var(--dim2);font-size:10px;font-weight:600;padding:1px 0}
+nav button.on{color:var(--volt);background:rgba(123,167,217,.14)}nav svg.i{width:21px;height:21px}
 @keyframes pulse{50%{opacity:.5}}@keyframes up{from{transform:translateY(16px);opacity:0}}
 /* paneles: acciones en lista, lo destructivo aparte */
 dialog{color:var(--fg);background:var(--l1);border:1px solid var(--hair)}dialog::backdrop{background:rgba(0,0,0,.66);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -1431,7 +1431,7 @@ openMedia().then(() => { render(); tick(); });
 navigator.storage?.persist?.();
 if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") {
   // APPV debe coincidir siempre con el CACHE de sw.js al publicar una versión.
-  const APPV = "forja-v20";
+  const APPV = "forja-v21";
   let lastCheck = 0, reloading = false;
   const hadController = !!navigator.serviceWorker.controller;
   const doReload = () => { if (!reloading) { reloading = true; location.reload(); } };

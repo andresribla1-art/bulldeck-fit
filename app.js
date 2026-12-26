@@ -1273,7 +1273,7 @@ openMedia().then(() => { render(); tick(); });
 navigator.storage?.persist?.();
 if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") {
   // APPV debe coincidir siempre con el CACHE de sw.js al publicar una versión.
-  const APPV = "forja-v20";
+  const APPV = "forja-v21";
   let lastCheck = 0, reloading = false;
   const hadController = !!navigator.serviceWorker.controller;
   const doReload = () => { if (!reloading) { reloading = true; location.reload(); } };
