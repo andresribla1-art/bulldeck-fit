@@ -160,7 +160,7 @@ input[type="file"]::file-selector-button{background:var(--l3);color:var(--fg);bo
 <script>
 "use strict";
 const KEY = "forja.v1";
-const APPV = "forja-v23"; // debe coincidir siempre con el CACHE de sw.js al publicar una versión
+const APPV = "forja-v24"; // debe coincidir siempre con el CACHE de sw.js al publicar una versión
 const MUSCLES = ["Pecho","Espalda","Hombros","Bíceps","Tríceps","Brazos","Piernas","Glúteos","Core","Full body"];
 const EQUIP = ["Barra","Mancuernas","Máquina","Smith","Polea","Peso corporal","Banda","Trineo","Landmine","Trap bar","Accesorio"];
 const KINDS = ["Fuerza","Potencia","Pliometría","Isométrico","Acarreo"];
@@ -1010,6 +1010,21 @@ function beep() {
   try { const o = audio.createOscillator(); o.connect(audio.destination); o.frequency.value = 880; o.start(); o.stop(audio.currentTime + .35); } catch { /* sin audio */ }
   navigator.vibrate?.([200, 100, 200]);
 }
+// Audio silencioso en bucle mientras dura la sesión: mantiene la página «sonando» para que iOS no la congele con la pantalla bloqueada y el pitido de fin de descanso suene a su hora.
+let keepAliveEl = null;
+function keepAliveStart() {
+  if (!db?.active) return;
+  try {
+    if (!keepAliveEl) {
+      keepAliveEl = new Audio("silencio.wav"); keepAliveEl.loop = true; keepAliveEl.preload = "auto"; keepAliveEl.playsInline = true;
+      if (navigator.mediaSession && window.MediaMetadata) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: "BullDeck Fit", artist: "Sesión en curso" }); } catch { /* sin metadatos */ } }
+    }
+    if (keepAliveEl.paused) keepAliveEl.play()?.catch(() => {});
+  } catch { /* sin audio */ }
+}
+function keepAliveStop() {
+  try { if (keepAliveEl) { keepAliveEl.pause(); keepAliveEl.currentTime = 0; } } catch { /* sin audio */ }
+}
 // En el visor de Claude la descarga pasa por su capacidad "downloads"; fuera, por compartir o enlace.
 const inViewer = () => !!window.claude?.use || /(^|\.)(claude\.ai|claudeusercontent\.com)$/.test(location.hostname);
 let downloads = null;
@@ -1162,6 +1177,7 @@ async function act(a, v) {
     case "start": {
       const r = db.routines.find(x => x.id === v);
       db.active = { id: uid(), name: r ? r.name : "Sesión libre", start: Date.now(), pausedMs: 0, items: r ? r.items.map(x => newItem(x.ex, x)) : [] };
+      keepAliveStart();
       top(); break;
     }
     case "type": { const s = items[i].sets[j], t = ["N","W","D","F"]; s.type = t[(t.indexOf(s.type) + 1) % 4]; break; }
@@ -1174,7 +1190,7 @@ async function act(a, v) {
         if (!(mode === "wt" ? s.sec : s.reps)) return notify(mode === "wt" ? "Introduce los segundos." : "Introduce las repeticiones.");
         const sg = groups(items)[i];
         if (!sg || sg.last) db.restEnd = Date.now() + (it.rest ?? exo(it.ex).rest) * 1000; // en superserie se descansa al cerrar la ronda
-        unlockAudio();
+        unlockAudio(); keepAliveStart();
       }
       s.done = !s.done; ui.flash = s.done ? v : ""; break;
     }
@@ -1221,9 +1237,9 @@ async function act(a, v) {
         if (!hadPhoto || !save(true)) { db.workouts.pop(); db.active = before; w.photo = hadPhoto; return notify("Almacenamiento lleno. Exporta un respaldo y libera fotos antes de guardar."); }
         notify("Entrenamiento guardado sin la foto: no quedaba espacio.");
       }
-      db.restEnd = 0; ui.summary = null; close(); Object.assign(ui, { tab: "history", workout: null }); top(); break;
+      keepAliveStop(); db.restEnd = 0; ui.summary = null; close(); Object.assign(ui, { tab: "history", workout: null }); top(); break;
     }
-    case "discard": if (!(await ask("¿Descartar este entrenamiento?"))) return; db.active = null; db.restEnd = 0; ui.summary = null; close(); break;
+    case "discard": if (!(await ask("¿Descartar este entrenamiento?"))) return; db.active = null; keepAliveStop(); db.restEnd = 0; ui.summary = null; close(); break;
     case "adj": db.restEnd = Math.max(Date.now(), db.restEnd + Number(v) * 1000); break;
     case "skip": db.restEnd = 0; break;
     case "pick": return pickSheet(v);
