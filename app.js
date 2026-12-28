@@ -1,6 +1,6 @@
 "use strict";
 const KEY = "forja.v1";
-const APPV = "forja-v25"; // debe coincidir siempre con el CACHE de sw.js al publicar una versión
+const APPV = "forja-v26"; // debe coincidir siempre con el CACHE de sw.js al publicar una versión
 const MUSCLES = ["Pecho","Espalda","Hombros","Bíceps","Tríceps","Brazos","Piernas","Glúteos","Core","Full body"];
 const EQUIP = ["Barra","Mancuernas","Máquina","Smith","Polea","Peso corporal","Banda","Trineo","Landmine","Trap bar","Accesorio"];
 const KINDS = ["Fuerza","Potencia","Pliometría","Isométrico","Acarreo"];
@@ -866,6 +866,22 @@ function keepAliveStart() {
 function keepAliveStop() {
   try { if (keepAliveOsc) { keepAliveOsc.o.stop(); keepAliveOsc.o.disconnect(); keepAliveOsc.g.disconnect(); keepAliveOsc = null; } } catch { keepAliveOsc = null; }
 }
+// Pantalla despierta durante la sesión (Screen Wake Lock API): si la pantalla se bloquea, iOS congela la página y el pitido de fin de descanso no suena a su hora. Solo con sesión activa (mirar el historial no la mantiene encendida); se libera al guardar o descartar. El sistema también lo suelta solo al ocultar el documento: el evento release anula la referencia y se re-pide al volver a primer plano.
+let wakeLock = null, wakeLockPending = false;
+async function wakeLockStart() {
+  if (!db?.active || wakeLock || wakeLockPending || !navigator.wakeLock) return;
+  wakeLockPending = true;
+  try {
+    const wl = await navigator.wakeLock.request("screen");
+    wl.addEventListener("release", () => { if (wakeLock === wl) wakeLock = null; });
+    if (db?.active) wakeLock = wl; else try { await wl.release(); } catch { /* la sesión terminó mientras se pedía */ }
+  } catch { /* API ausente o documento no visible: nada */ }
+  wakeLockPending = false;
+}
+function wakeLockStop() {
+  try { wakeLock?.release(); } catch { /* nada */ }
+  wakeLock = null;
+}
 // En el visor de Claude la descarga pasa por su capacidad "downloads"; fuera, por compartir o enlace.
 const inViewer = () => !!window.claude?.use || /(^|\.)(claude\.ai|claudeusercontent\.com)$/.test(location.hostname);
 let downloads = null;
@@ -1018,7 +1034,7 @@ async function act(a, v) {
     case "start": {
       const r = db.routines.find(x => x.id === v);
       db.active = { id: uid(), name: r ? r.name : "Sesión libre", start: Date.now(), pausedMs: 0, items: r ? r.items.map(x => newItem(x.ex, x)) : [] };
-      keepAliveStart();
+      keepAliveStart(); wakeLockStart();
       top(); break;
     }
     case "type": { const s = items[i].sets[j], t = ["N","W","D","F"]; s.type = t[(t.indexOf(s.type) + 1) % 4]; break; }
@@ -1031,7 +1047,7 @@ async function act(a, v) {
         if (!(mode === "wt" ? s.sec : s.reps)) return notify(mode === "wt" ? "Introduce los segundos." : "Introduce las repeticiones.");
         const sg = groups(items)[i];
         if (!sg || sg.last) db.restEnd = Date.now() + (it.rest ?? exo(it.ex).rest) * 1000; // en superserie se descansa al cerrar la ronda
-        unlockAudio(); keepAliveStart();
+        unlockAudio(); keepAliveStart(); wakeLockStart();
       }
       s.done = !s.done; ui.flash = s.done ? v : ""; break;
     }
@@ -1078,9 +1094,9 @@ async function act(a, v) {
         if (!hadPhoto || !save(true)) { db.workouts.pop(); db.active = before; w.photo = hadPhoto; return notify("Almacenamiento lleno. Exporta un respaldo y libera fotos antes de guardar."); }
         notify("Entrenamiento guardado sin la foto: no quedaba espacio.");
       }
-      keepAliveStop(); db.restEnd = 0; ui.summary = null; close(); Object.assign(ui, { tab: "history", workout: null }); top(); break;
+      keepAliveStop(); wakeLockStop(); db.restEnd = 0; ui.summary = null; close(); Object.assign(ui, { tab: "history", workout: null }); top(); break;
     }
-    case "discard": if (!(await ask("¿Descartar este entrenamiento?"))) return; db.active = null; keepAliveStop(); db.restEnd = 0; ui.summary = null; close(); break;
+    case "discard": if (!(await ask("¿Descartar este entrenamiento?"))) return; db.active = null; keepAliveStop(); wakeLockStop(); db.restEnd = 0; ui.summary = null; close(); break;
     case "adj": db.restEnd = Math.max(Date.now(), db.restEnd + Number(v) * 1000); break;
     case "skip": db.restEnd = 0; break;
     case "pick": return pickSheet(v);
@@ -1293,15 +1309,26 @@ function tick() {
 setInterval(tick, 250);
 document.addEventListener("pointerdown", unlockAudio, { once: true });
 document.addEventListener("visibilitychange", tick);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) wakeLockStart(); }); // el sistema suelta el wake lock al ocultar; se re-pide al volver si la sesión sigue
 window.addEventListener("pageshow", tick);
 render(); tick();
 openMedia().then(() => { render(); tick(); });
+// guia.js (1,8 MB de ilustraciones) se carga en diferido tras la primera pintura: como script síncrono bloqueaba el arranque y dejaba la pantalla en negro varios segundos al volver a la app. Mientras llega, las vistas usan los esquemas (el código tolera que window.GUIA no exista); al cargarse, re-render para que las ilustraciones aparezcan solas.
+const loadGuia = () => {
+  if (window.GUIA || document.querySelector("script[src='guia.js']")) return;
+  const s = document.createElement("script");
+  s.src = "guia.js";
+  s.onload = () => render();
+  s.onerror = () => {}; // sin guía la app sigue funcionando con esquemas
+  document.head.appendChild(s);
+};
+if (window.requestIdleCallback) requestIdleCallback(loadGuia, { timeout: 2000 }); else setTimeout(loadGuia, 600);
 navigator.storage?.persist?.();
 if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") {
   // APPV está declarado arriba, junto a KEY.
   let lastCheck = 0, reloading = false;
   const hadController = !!navigator.serviceWorker.controller;
-  const doReload = () => { if (!reloading) { reloading = true; location.reload(); } };
+  const doReload = () => { if (reloading || db.active) return; reloading = true; location.reload(); }; // con sesión activa no se recarga al volver a primer plano: la versión nueva entra en el próximo arranque en frío
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController) doReload(); });
   navigator.serviceWorker.register("sw.js").then(reg => {
     const check = async () => {
