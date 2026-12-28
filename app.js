@@ -1,6 +1,6 @@
 "use strict";
 const KEY = "forja.v1";
-const APPV = "forja-v24"; // debe coincidir siempre con el CACHE de sw.js al publicar una versión
+const APPV = "forja-v25"; // debe coincidir siempre con el CACHE de sw.js al publicar una versión
 const MUSCLES = ["Pecho","Espalda","Hombros","Bíceps","Tríceps","Brazos","Piernas","Glúteos","Core","Full body"];
 const EQUIP = ["Barra","Mancuernas","Máquina","Smith","Polea","Peso corporal","Banda","Trineo","Landmine","Trap bar","Accesorio"];
 const KINDS = ["Fuerza","Potencia","Pliometría","Isométrico","Acarreo"];
@@ -850,20 +850,21 @@ function beep() {
   try { const o = audio.createOscillator(); o.connect(audio.destination); o.frequency.value = 880; o.start(); o.stop(audio.currentTime + .35); } catch { /* sin audio */ }
   navigator.vibrate?.([200, 100, 200]);
 }
-// Audio silencioso en bucle mientras dura la sesión: mantiene la página «sonando» para que iOS no la congele con la pantalla bloqueada y el pitido de fin de descanso suene a su hora.
-let keepAliveEl = null;
+// Keep-alive WebAudio mientras dura la sesión: un oscilador continuo inaudible sobre el mismo contexto de beep() mantiene la página «sonando» para que iOS no la congele con la pantalla bloqueada y el pitido de fin de descanso suene a su hora. Es WebAudio y no un elemento <audio> (el de la v24 tomaba la sesión de audio de iOS y pausaba Spotify; WebAudio se mezcla como efecto y no la toma).
+let keepAliveOsc = null;
 function keepAliveStart() {
   if (!db?.active) return;
   try {
-    if (!keepAliveEl) {
-      keepAliveEl = new Audio("silencio.wav"); keepAliveEl.loop = true; keepAliveEl.preload = "auto"; keepAliveEl.playsInline = true;
-      if (navigator.mediaSession && window.MediaMetadata) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: "BullDeck Fit", artist: "Sesión en curso" }); } catch { /* sin metadatos */ } }
-    }
-    if (keepAliveEl.paused) keepAliveEl.play()?.catch(() => {});
+    unlockAudio();
+    if (!audio || keepAliveOsc) return;
+    const o = audio.createOscillator(); o.type = "sine"; o.frequency.value = 55;
+    const g = audio.createGain(); g.gain.value = 0.001;
+    o.connect(g); g.connect(audio.destination); o.start();
+    keepAliveOsc = { o, g };
   } catch { /* sin audio */ }
 }
 function keepAliveStop() {
-  try { if (keepAliveEl) { keepAliveEl.pause(); keepAliveEl.currentTime = 0; } } catch { /* sin audio */ }
+  try { if (keepAliveOsc) { keepAliveOsc.o.stop(); keepAliveOsc.o.disconnect(); keepAliveOsc.g.disconnect(); keepAliveOsc = null; } } catch { keepAliveOsc = null; }
 }
 // En el visor de Claude la descarga pasa por su capacidad "downloads"; fuera, por compartir o enlace.
 const inViewer = () => !!window.claude?.use || /(^|\.)(claude\.ai|claudeusercontent\.com)$/.test(location.hostname);
