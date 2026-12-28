@@ -1,6 +1,6 @@
 "use strict";
 const KEY = "forja.v1";
-const APPV = "forja-v26"; // debe coincidir siempre con el CACHE de sw.js al publicar una versión
+const APPV = "forja-v27"; // debe coincidir siempre con el CACHE de sw.js al publicar una versión
 const MUSCLES = ["Pecho","Espalda","Hombros","Bíceps","Tríceps","Brazos","Piernas","Glúteos","Core","Full body"];
 const EQUIP = ["Barra","Mancuernas","Máquina","Smith","Polea","Peso corporal","Banda","Trineo","Landmine","Trap bar","Accesorio"];
 const KINDS = ["Fuerza","Potencia","Pliometría","Isométrico","Acarreo"];
@@ -151,7 +151,7 @@ function save(quiet) {
   catch { if (!quiet && !full) { full = true; notify("Almacenamiento lleno: los cambios no se están guardando. Exporta un respaldo y elimina fotos."); } return false; }
 }
 
-const ui = { tab: "workout", muscle: "Todos", exercise: null, workout: null, editing: null, form: null, summary: null, equip: "", kind: "", month: new Date(), stat: "", dist: "sets", range: 0 };
+const ui = { tab: "workout", muscle: "Todos", exercise: null, workout: null, editing: null, form: null, summary: null, equip: "", kind: "", month: new Date(), stat: "", dist: "sets", range: 0, prs: new Set() }; // prs: claves «i.j» con PR en vivo (solo memoria, no se guarda)
 const exo = id => db.exercises.find(e => e.id === id) || { id, name: id, muscle: "Otros", secondary: [], equipment: "Otro", image: "", rest: 90, note: "", kind: "Fuerza", mode: "wr" };
 const library = () => db.exercises.filter(e => !e.hidden).sort((a, b) => a.name.localeCompare(b.name, "es"));
 const working = item => item.sets.filter(s => s.done && s.type !== "W");
@@ -184,6 +184,40 @@ function records(w) {
     tests.forEach(([label, f, unit]) => { const v = Math.max(...now.map(f)); if (v > Math.max(...old.map(f))) out.push(`${exo(it.ex).name}: ${label} ${fmt(v)}${unit}`); });
   });
   return out;
+}
+// Celebración en vivo de un PR (v27): records() solo lo contaba al final; aquí se detecta al
+// completar la serie, con las mismas pruebas y baseline que records() (sesiones anteriores a la
+// actual). El listón suma además las series ya completadas de esta sesión en ese ejercicio y
+// métrica, así dos picos en la misma sesión (100 kg y luego 102,5 kg) celebran dos veces y el
+// resumen final sigue cuadrando con records(). Devuelve los textos de las métricas batidas.
+function livePR(it, s) {
+  if (s.type === "W" || !db.active) return [];
+  const mode = modeOf(it), w = db.active;
+  const sets = o => o.items.filter(x => x.ex === it.ex && modeOf(x) === mode).flatMap(working);
+  const old = db.workouts.filter(o => o.start < w.start).flatMap(sets);
+  if (!old.length) return [];
+  const session = sets(w).filter(x => x !== s);
+  const tests = mode === "r" ? [["Reps", x => x.reps, ""]] : mode === "wt" ? [["Peso", x => x.kg, " kg"], ["Tiempo", x => x.sec, " s"]]
+    : [["Peso", x => x.kg, " kg"], ...(has1rm(it) ? [["1RM", orm, " kg"]] : [])];
+  return tests.filter(([, f]) => f(s) > Math.max(...old.map(f), ...session.map(f)))
+    .map(([label, f, unit]) => label === "Reps" ? `${fmt(f(s))} reps` : `${label} ${fmt(f(s))}${unit}`);
+}
+function prChime() { // dos tonos ascendentes, distinto del pitido único de fin de descanso
+  try {
+    if (!audio) return;
+    const t = audio.currentTime;
+    [[987.77, 0, .14], [1318.51, .13, .34]].forEach(([f, dt, d]) => { const o = audio.createOscillator(); o.frequency.value = f; o.connect(audio.destination); o.start(t + dt); o.stop(t + dt + d); });
+  } catch { /* sin audio */ }
+  navigator.vibrate?.(120);
+}
+let prTimer = 0;
+function celebratePR(it, texts) {
+  const el = $("pr"); if (!el) return;
+  el.innerHTML = `<span class="cup">${icon("trophy")}</span><span class="prtxt"><b>¡Nuevo PR!</b><small>${esc(exo(it.ex).name)} · ${texts.map(esc).join(" · ")}</small></span>`;
+  el.hidden = false;
+  clearTimeout(prTimer);
+  prTimer = setTimeout(() => { el.hidden = true; }, 3500);
+  prChime();
 }
 // Superseries: "link" une un bloque con el anterior
 function groups(items) {
@@ -222,7 +256,8 @@ const PATHS = {
   more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>', plate: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/>',
   left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
   star: '<path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.4-.7z"/>', play: '<path d="M8 5.5l11 6.5-11 6.5z"/>', stop: '<rect x="7" y="7" width="10" height="10" rx="2"/>',
-  dumbbell: '<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>' };
+  dumbbell: '<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>',
+  trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 5.5H4.2A2.8 2.8 0 0 0 7 10M17 5.5h2.8A2.8 2.8 0 0 1 17 10"/><path d="M12 14v3"/><path d="M8.5 20h7"/><path d="M10.2 20l.9-3h1.8l.9 3"/>' };
 const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${PATHS[n]}</svg>`;
 
 // ---------- Esquemas de movimiento: 2 poses SVG (inicio / final) por patrón ----------
@@ -395,8 +430,9 @@ function setRow(it, i, s, j, n, p) {
   const mode = modeOf(it), k = `${i}.${j}`, g = ghost(it, j), hold = db.active.hold;
   const field = (f, label, decimal) => `<input inputmode="${decimal ? "decimal" : "numeric"}" aria-label="${label}" data-f="${f}" data-i="${i}" data-j="${j}" value="${comma(s[f] || "")}" placeholder="${comma(g[f] || "")}" ${f === "sec" && hold?.k === k ? "readonly" : ""}>`;
   const second = mode === "wt" ? `<span class="hold">${field("sec", "segundos")}${ibtn("hold", hold?.k === k ? "stop" : "play", "Cronómetro de serie", k, "blue")}</span>` : field("reps", "reps");
+  const pr = s.done && ui.prs.has(k) ? ` <span class="badge">PR</span>` : "";
   return `<div class="set">${btn("delat", icon("trash"), k, "del")}<div class="grid ${mode} ${s.done ? "done" : ""} ${ui.flash === k ? "pop" : ""}">${btn("type", s.type === "N" ? n : s.type, k, "badge-set " + s.type)}
-    ${p ? btn("copy", describe(p, mode), k, "prev") : `<span class="prev">–</span>`}
+    ${p ? btn("copy", `<span class="prevIn">${describe(p, mode)}${pr}</span>`, k, "prev") : `<span class="prev"><span class="prevIn">–${pr}</span></span>`}
     ${mode === "r" ? "<span></span>" : field("kg", "kg", true)}${second}
     <button type="button" class="ok" data-a="done" data-v="${k}" aria-label="Completar serie" aria-pressed="${s.done}">${icon("check")}</button></div></div>
     ${db.showRpe ? `<div class="rpe">RPE <select data-rpe="${k}" aria-label="RPE"><option value="0">–</option>${[6,6.5,7,7.5,8,8.5,9,9.5,10].map(v => `<option value="${v}" ${s.rpe === v ? "selected" : ""}>${v}</option>`).join("")}</select></div>` : ""}`;
@@ -1034,6 +1070,7 @@ async function act(a, v) {
     case "start": {
       const r = db.routines.find(x => x.id === v);
       db.active = { id: uid(), name: r ? r.name : "Sesión libre", start: Date.now(), pausedMs: 0, items: r ? r.items.map(x => newItem(x.ex, x)) : [] };
+      ui.prs.clear();
       keepAliveStart(); wakeLockStart();
       top(); break;
     }
@@ -1042,14 +1079,19 @@ async function act(a, v) {
     case "done": {
       const it = items[i], s = it.sets[j], mode = modeOf(it);
       if (db.active.hold?.k === v) stopHold();
+      let prs = null;
       if (!s.done) {
         const g = ghost(it, j); if (mode !== "r") s.kg ||= g.kg; if (mode === "wt") s.sec ||= g.sec; else s.reps ||= g.reps;
         if (!(mode === "wt" ? s.sec : s.reps)) return notify(mode === "wt" ? "Introduce los segundos." : "Introduce las repeticiones.");
         const sg = groups(items)[i];
         if (!sg || sg.last) db.restEnd = Date.now() + (it.rest ?? exo(it.ex).rest) * 1000; // en superserie se descansa al cerrar la ronda
         unlockAudio(); keepAliveStart(); wakeLockStart();
+        prs = livePR(it, s);
       }
-      s.done = !s.done; ui.flash = s.done ? v : ""; break;
+      s.done = !s.done; ui.flash = s.done ? v : "";
+      if (!s.done) ui.prs.delete(v);
+      else if (prs?.length) { ui.prs.add(v); celebratePR(it, prs); }
+      break;
     }
     case "hold":
       if (db.active.hold?.k === v) stopHold();
@@ -1057,7 +1099,7 @@ async function act(a, v) {
       break;
     case "mode": { const it = items[i], keys = Object.keys(MODES);
       if (it.sets.some(s => s.done) && !(await ask("Hay series completadas. Al cambiar el registro se desmarcan."))) return;
-      stopHold(); it.mode = keys[(keys.indexOf(modeOf(it)) + 1) % 3]; it.sets.forEach(s => { s.done = false; }); break; }
+      stopHold(); it.mode = keys[(keys.indexOf(modeOf(it)) + 1) % 3]; it.sets.forEach(s => { s.done = false; }); [...ui.prs].forEach(k => { if (k.startsWith(i + ".")) ui.prs.delete(k); }); break; }
     case "smenu": return sheet(`<h2>Sesión</h2>${btn("pause", db.active.pausedAt ? "Reanudar cronómetro" : "Pausar cronómetro", "", "wide")}${btn("rpetoggle", db.showRpe ? "Ocultar RPE" : "Mostrar RPE", "", "wide")}${btn("discard", "Descartar entrenamiento", "", "wide danger")}`);
     case "pause": { const w = db.active; if (w.pausedAt) { w.pausedMs = (w.pausedMs || 0) + Date.now() - w.pausedAt; delete w.pausedAt; } else w.pausedAt = Date.now(); close(); break; }
     case "rpetoggle": db.showRpe = !db.showRpe; close(); break;
@@ -1094,9 +1136,9 @@ async function act(a, v) {
         if (!hadPhoto || !save(true)) { db.workouts.pop(); db.active = before; w.photo = hadPhoto; return notify("Almacenamiento lleno. Exporta un respaldo y libera fotos antes de guardar."); }
         notify("Entrenamiento guardado sin la foto: no quedaba espacio.");
       }
-      keepAliveStop(); wakeLockStop(); db.restEnd = 0; ui.summary = null; close(); Object.assign(ui, { tab: "history", workout: null }); top(); break;
+      keepAliveStop(); wakeLockStop(); db.restEnd = 0; ui.summary = null; ui.prs.clear(); close(); Object.assign(ui, { tab: "history", workout: null }); top(); break;
     }
-    case "discard": if (!(await ask("¿Descartar este entrenamiento?"))) return; db.active = null; keepAliveStop(); wakeLockStop(); db.restEnd = 0; ui.summary = null; close(); break;
+    case "discard": if (!(await ask("¿Descartar este entrenamiento?"))) return; db.active = null; keepAliveStop(); wakeLockStop(); db.restEnd = 0; ui.summary = null; ui.prs.clear(); close(); break;
     case "adj": db.restEnd = Math.max(Date.now(), db.restEnd + Number(v) * 1000); break;
     case "skip": db.restEnd = 0; break;
     case "pick": return pickSheet(v);
