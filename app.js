@@ -1,6 +1,6 @@
 "use strict";
 const KEY = "forja.v1";
-const APPV = "forja-v27"; // debe coincidir siempre con el CACHE de sw.js al publicar una versión
+const APPV = "forja-v28"; // debe coincidir siempre con el CACHE de sw.js al publicar una versión
 const MUSCLES = ["Pecho","Espalda","Hombros","Bíceps","Tríceps","Brazos","Piernas","Glúteos","Core","Full body"];
 const EQUIP = ["Barra","Mancuernas","Máquina","Smith","Polea","Peso corporal","Banda","Trineo","Landmine","Trap bar","Accesorio"];
 const KINDS = ["Fuerza","Potencia","Pliometría","Isométrico","Acarreo"];
@@ -421,7 +421,7 @@ const ibtn = (a, name, label, v = "", cls = "") => `<button type="button" class=
 const GROUPS = { Todos: null, Pecho: ["Pecho"], Espalda: ["Espalda"], Pierna: ["Piernas", "Glúteos"], Hombro: ["Hombros"], Brazos: ["Brazos", "Bíceps", "Tríceps"], Core: ["Core"], "Full body": ["Full body"] };
 const plain = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const today = () => new Date().toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
-const title = (text, conFecha = false) => `<header class="row head-main"><div>${conFecha ? `<span class="eyebrow">${today()}</span>` : ""}<h1>${text}</h1></div>${ibtn("settings", "gear", "Ajustes")}</header>`;
+const title = (text, conFecha = false) => `<header class="head-main"><div class="brandrow"><img class="brandlogo" src="logo.png" alt="" aria-hidden="true"><span class="brandword">BULLDECK <em>FIT</em></span><span class="grow"></span>${ibtn("settings", "gear", "Ajustes")}</div><div>${conFecha ? `<span class="eyebrow">${today()}</span>` : ""}<h1>${text}</h1></div></header>`;
 const options = (list, cur) => list.map(o => `<option ${o === cur ? "selected" : ""}>${esc(o)}</option>`).join("");
 
 // ---------- Entrenamiento ----------
@@ -439,7 +439,7 @@ function setRow(it, i, s, j, n, p) {
 }
 function activeView() {
   const w = db.active, gs = groups(w.items);
-  return `<div class="top"><div class="row"><input id="wname" value="${esc(w.name)}" aria-label="Nombre de la sesión">${ibtn("smenu", "more", "Opciones de la sesión")}</div>
+  return `<div class="top"><div class="row"><img class="toplogo" src="logo.png" alt="" aria-hidden="true"><input id="wname" value="${esc(w.name)}" aria-label="Nombre de la sesión">${ibtn("smenu", "more", "Opciones de la sesión")}</div>
   <div class="stats"><span>${w.pausedAt ? "En pausa" : "Duración"}<b id="dur">${clock(duration(w))}</b></span><span>Volumen<b id="vol"></b></span><span>Series<b id="cnt"></b></span><span>Mejor 1RM<b id="orm"></b></span>${btn("finish", "Finalizar", "", "pill")}</div></div>
   ${w.items.map((it, i) => {
     const e = exo(it.ex), mode = modeOf(it), prev = previous(it.ex, mode), sg = gs[i]; let n = 0;
@@ -795,7 +795,7 @@ function summarySheet() {
   const w = ui.summary, pr = records(w);
   if (!w.items.length) return sheet(`<h2>Sin series marcadas</h2><p>Duración: ${clock(duration(w))}. Para guardar, marca con ✓ las series que hiciste.</p>${btn("close", "Volver y marcar series", "", "primary wide")}${btn("discard", "Descartar entrenamiento", "", "link danger wide")}`);
   sheet(`<h2>Resumen</h2><label>Título</label><input data-s="name" value="${esc(w.name)}">
-  <p>${clock(duration(w))} · ${fmt(volume(w))} kg · ${setCount(w)} ${setCount(w) === 1 ? "serie" : "series"}</p>
+  <div class="stats"><span>Duración<b>${clock(duration(w))}</b></span><span>Volumen<b>${fmt(volume(w))} kg</b></span><span>Series<b>${setCount(w)}</b></span></div>
   ${pr.map(p => `<p><span class="badge">Nuevo PR</span> ${esc(p)}</p>`).join("") || `<p class="mut">Sin récords nuevos en esta sesión.</p>`}
   <label>Foto de la sesión (opcional)</label><input type="file" accept="image/*" id="wimg">
   ${w.photo ? `<img class="photo" src="${esc(w.photo)}" alt="">${btn("nophoto", "Quitar foto", "", "link danger wide")}` : ""}
